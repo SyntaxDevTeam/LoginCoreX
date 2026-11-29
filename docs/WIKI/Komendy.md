@@ -67,6 +67,10 @@ Logowanie i rejestracja otwierają się automatycznie w oknie. `/login` i `/regi
 uwierzytelniania. Pozostałe ustawienia nadal wymagają pełnego restartu serwera; komenda
 potwierdza liczbę aktywnych pominięć albo zachowuje poprzednią listę przy błędnym YAML/nazwie.
 
+`lcx diagnose <nick>` działa w konsoli Paper. Pokazuje tryb logowania,
+wynik sprawdzania profilu i stan połączenia z serwerem sesji Mojang.
+[Interpretacja wyniku](Pomoc.md#nie-można-bezpiecznie-zweryfikować-statusu-nicku)
+
 ## Wyrejestrowanie konta offline
 
 Wpisz `/unregister` bez argumentów, podaj bieżące hasło serwerowe w oknie i wybierz

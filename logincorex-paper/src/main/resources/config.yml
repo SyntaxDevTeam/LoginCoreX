@@ -21,11 +21,12 @@ premium:
 
   lookup:
     # Total time budget in milliseconds, including waiting for a lookup worker and HTTP.
+    # One secondary official endpoint can confirm a premium profile within the same budget.
     # Expired queued work is removed. Unverified usernames remain denied.
     # A short timeout limits how long external service problems can occupy login workers.
     timeout-millis: 3000
     # HTTP 429 pauses uncached lookups according to Retry-After (up to 24h; default 60s).
-    # Other service/transport failures pause them for 2s. Valid cached results remain usable.
+    # Unresolved service/transport failures pause them for 2s. Valid cached results remain usable.
     # Rate-limited [mojang-lookup] diagnostics explain the reason without player data.
 
     # How long, in seconds, a successful official Minecraft profile lookup remains cached.

@@ -177,6 +177,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                 authenticationGateway = plugin.authenticationCommandGateway,
                 enablePremiumLogin = { player -> commandPlugin.enablePremiumLogin?.invoke(player) },
                 unregister = { player -> commandPlugin.unregister?.invoke(player) },
+                diagnosePremium = commandPlugin::diagnosePremium,
                 canSuggestOnlinePlayers = { sender ->
                     sender is ConsoleCommandSender ||
                         sender is Player &&
@@ -262,6 +263,16 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                 })
             }
         }
+    }
+
+    internal fun diagnosePremium(sender: org.bukkit.command.CommandSender, username: String) {
+        val current = runtime
+        val diagnostic = current?.premiumDiagnostic
+        if (diagnostic == null) {
+            logger.info("[premium-check] runtime=${readiness.current()} profile_probe=UNAVAILABLE")
+            return
+        }
+        diagnostic.execute(sender, username)
     }
 
     private fun startRuntime(
@@ -792,7 +803,8 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                 scheduler.async { plugin.loggerX.info(diagnostic.logLine()) }
             },
         ).also { runtime?.premiumLookup = it }
-        when (PaperPremiumAuthenticationModeSelector.select(GlobalConfiguration.get().proxies.velocity.enabled)) {
+        val premiumMode = PaperPremiumAuthenticationModeSelector.select(GlobalConfiguration.get().proxies.velocity.enabled)
+        when (premiumMode) {
             PaperPremiumAuthenticationMode.STANDALONE_PROTOCOL -> {
                 val premiumProtocol = StandalonePremiumProtocolInterceptor(
                     MinecraftServer.getServer(),
@@ -803,6 +815,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                     messages.stringMessageToComponentNoPrefix("auth", "rate_limited"),
                     messages.stringMessageToComponentNoPrefix("auth", "premium_authentication_overloaded"),
                     messages.stringMessageToComponentNoPrefix("auth", "premium_session_invalid"),
+                    messages.stringMessageToComponentNoPrefix("auth", "premium_session_unavailable"),
                     config.getBoolean("premium.authentication.diagnostics.enabled", false),
                     config.getInt("premium.authentication.diagnostics.maximum-lines-per-minute", 120).also {
                         require(it > 0) { "premium.authentication.diagnostics.maximum-lines-per-minute must be positive" }
@@ -811,12 +824,16 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                 ) { logger.log(java.util.logging.Level.WARNING, "Standalone premium login classification failed", it) }
                 runtime?.premiumProtocol = premiumProtocol
                 premiumProtocol.install()
-                logger.info("LoginCoreX premium mode: standalone Paper protocol authentication; cheap guards run before profile lookup")
+                logger.info("LoginCoreX premium mode: standalone Paper protocol authentication with bounded HTTPS hasJoined verification")
             }
             PaperPremiumAuthenticationMode.VELOCITY_FORWARDED -> {
                 logger.info("LoginCoreX premium mode: Velocity modern forwarding; standalone Paper encryption interceptor disabled")
             }
         }
+        runtime?.premiumDiagnostic = pl.syntaxdevteam.logincorex.paper.command.PremiumDiagnosticCommand(
+            premiumLookup, premiumMode, readiness::current, messages, scheduler,
+            handshakeSummary = { runtime?.premiumProtocol?.diagnosticSummary() },
+        )
         val mojangAuthentication = VerifiedMojangAuthenticationService(storage, sessions, storage, activationGuard = activationGuard)
         plugin.authenticationCommandGateway.delegate = pl.syntaxdevteam.logincorex.paper.command.AuthenticationCommandGateway { player, registration ->
             if (readiness.acceptsAuthentication() && player.isOnline && access.isPreAuth(player.uniqueId)) {
@@ -1375,6 +1392,7 @@ private class RuntimeComponents(
     @Volatile var registrationAttemptGate: RegistrationAttemptGate? = null
     @Volatile var premiumProtocol: StandalonePremiumProtocolInterceptor? = null
     @Volatile var premiumLookup: MojangProfileLookup? = null
+    @Volatile var premiumDiagnostic: pl.syntaxdevteam.logincorex.paper.command.PremiumDiagnosticCommand? = null
     @Volatile var preJoinListener: PreJoinConfigurationListener? = null
 
     override fun close() {

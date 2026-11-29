@@ -71,6 +71,7 @@ class PasswordCommandRegistrar(
     private val authenticationGateway: AuthenticationCommandGateway,
     private val enablePremiumLogin: (Player) -> Unit,
     private val canSuggestOnlinePlayers: (CommandSender) -> Boolean,
+    private val diagnosePremium: (CommandSender, String) -> Unit,
     private val unregister: (Player) -> Unit = {},
 ) {
     private fun onlinePlayerArgument() =
@@ -173,6 +174,12 @@ class PasswordCommandRegistrar(
                         .requires { it.sender is ConsoleCommandSender || it.sender.hasPermission("logincorex.admin.info") }
                         .then(Commands.argument("username", StringArgumentType.word()).executes { context ->
                             accountInfoGateway.show(context.source.sender, StringArgumentType.getString(context, "username"))
+                            1
+                        }))
+                    .then(Commands.literal("diagnose")
+                        .requires { it.sender is ConsoleCommandSender }
+                        .then(Commands.argument("username", StringArgumentType.word()).executes { context ->
+                            diagnosePremium(context.source.sender, StringArgumentType.getString(context, "username"))
                             1
                         }))
                     .then(Commands.literal("alts")

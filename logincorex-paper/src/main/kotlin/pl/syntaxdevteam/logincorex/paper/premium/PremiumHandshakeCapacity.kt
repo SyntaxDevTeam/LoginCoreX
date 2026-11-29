@@ -1,29 +1,32 @@
 package pl.syntaxdevteam.logincorex.paper.premium
 
-import java.util.concurrent.atomic.AtomicInteger
-
 internal class PremiumHandshakeCapacity(private val maximum: Int) {
-    private val active = AtomicInteger()
+    private val maximumWithoutLookup = (maximum / 4).coerceAtLeast(1)
+    @Volatile private var active = 0
+    private var activeWithoutLookup = 0
 
     init {
         require(maximum > 0) { "maximum must be positive" }
     }
 
-    fun tryAcquire(): Boolean {
-        while (true) {
-            val current = active.get()
-            if (current >= maximum) return false
-            if (active.compareAndSet(current, current + 1)) return true
-        }
+    @Synchronized
+    fun tryAcquire(withoutLookup: Boolean = false): Boolean {
+        if (active >= maximum || (withoutLookup && activeWithoutLookup >= maximumWithoutLookup)) return false
+        if (withoutLookup) activeWithoutLookup++
+        active++
+        return true
     }
 
-    fun release() {
-        while (true) {
-            val current = active.get()
-            check(current > 0) { "premium handshake capacity released more than once" }
-            if (active.compareAndSet(current, current - 1)) return
+    @Synchronized
+    fun release(withoutLookup: Boolean = false) {
+        if (withoutLookup) {
+            check(activeWithoutLookup > 0) { "premium handshake capacity released more than once" }
+            activeWithoutLookup--
+        } else {
+            check(active > activeWithoutLookup) { "premium handshake capacity released more than once" }
         }
+        active--
     }
 
-    fun active(): Int = active.get()
+    fun active(): Int = active
 }

@@ -66,9 +66,18 @@ Podaj wersję LoginCoreX, wersję serwera i klienta, informację o Velocity oraz
 
 ## „Nie można bezpiecznie zweryfikować statusu nicku”
 
-Plugin nie dostał wiarygodnej odpowiedzi pozwalającej ustalić status nicku. To inny
-etap niż potwierdzenie sesji Minecraft. Administrator powinien odszukać w konsoli wpisy
-`[mojang-lookup]`:
+Po nieudanym wejściu wykonaj w **konsoli Paper** `lcx diagnose <nick>`.
+Raport pokazuje stan pluginu, tryb standalone lub Velocity, wynik standardowego
+lookupu profilu wraz z cache, dostępność HTTPS Discovery i `hasJoined` oraz ostatni
+globalny kod diagnostyczny lookupu. Na Paper standalone pokazuje również liczniki
+handshake od uruchomienia, także przy wyłączonym logowaniu śladu.
+Odpowiedź `204` z `hasJoined` bez parametrów oznacza dostępność endpointu.
+Liczniki `SESSION_REQUEST_TIMEOUT`, `PRE_LOGIN_TIMEOUT` i
+`VERIFICATION_HANDOFF_TIMEOUT` wskazują etap przekroczenia limitu.
+
+Przy błędach sprawdzania nicku szukaj w konsoli wpisów `[mojang-lookup]`.
+Na samodzielnym Paper, Purpur i Folia niedostępność API profili pozwala
+jeszcze zweryfikować sesję Minecraft na tym samym połączeniu.
 
 | Przyczyna | Znaczenie |
 | --- | --- |
@@ -80,17 +89,21 @@ etap niż potwierdzenie sesji Minecraft. Administrator powinien odszukać w kons
 | `INVALID_RESPONSE` | Odpowiedź nie zawiera poprawnego identyfikatora profilu |
 | `BACKOFF` | Trwa przerwa po wcześniejszym błędzie usługi |
 | `INTERRUPTED` | Wątek żądania został przerwany, np. podczas zatrzymywania pluginu |
+| `SECONDARY_RECOVERED` | Oficjalny zapasowy adres potwierdził profil premium |
 
 `retry_after_seconds` wskazuje pozostały czas przerwy. Przy 429 plugin uwzględnia
 `Retry-After` (sekundy lub data; maksymalnie 24 godziny), a przy braku poprawnej
 wartości odczekuje 60 sekund. Po pozostałych błędach usługi/połączenia przerwa wynosi
-2 sekundy. Nie ponawia żądań automatycznie; kolejne wejście po przerwie może ponowić
-sprawdzenie. Ważne wyniki z cache działają także podczas przerwy.
+2 sekundy, jeżeli zapasowy adres nie potwierdzi profilu. Próba na zapasowym
+adresie mieści się w tym samym budżecie czasu i dotyczy tylko wybranych błędów
+podstawowego adresu. Ważne wyniki z cache działają także podczas przerwy.
 
 Każda kategoria ma limit jednej linii na 30 sekund. `suppressed` w kolejnej linii tej
 kategorii podaje liczbę pominiętych powtórzeń. Wpisy nie zawierają danych graczy i nie
-wymagają włączenia diagnostyki handshake. Brak odpowiedzi nadal blokuje połączenie;
-plugin nie uznaje błędu usługi za potwierdzenie niezweryfikowanej tożsamości.
+wymagają włączenia diagnostyki handshake. Przy niedostępnym lookupie standalone
+wymaga poprawnej sesji Mojang. Jeżeli gracz widzi komunikat „Serwer nie mógł
+dokończyć weryfikacji sesji Minecraft”, szukaj `SESSION_ERROR` lub `TIMEOUT`
+w opcjonalnych wpisach `[premium-diag]`.
 
 Angielskie wpisy Paper `Failed to verify username` / `invalid session` dotyczą
 natywnego potwierdzenia sesji. Mogą pozostać angielskie w konsoli mimo polskiego

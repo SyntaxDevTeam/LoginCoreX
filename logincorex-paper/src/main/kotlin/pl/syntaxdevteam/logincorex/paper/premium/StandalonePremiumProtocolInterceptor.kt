@@ -31,12 +31,14 @@ internal class StandalonePremiumProtocolInterceptor(
     private val rateLimitedMessage: Component,
     private val overloadedMessage: Component,
     private val invalidSessionMessage: Component,
+    private val sessionUnavailableMessage: Component,
     diagnosticsEnabled: Boolean,
     diagnosticsMaximumLinesPerMinute: Int,
     diagnosticSink: (String) -> Unit,
     private val onFailure: Consumer<Throwable>,
 ) : AutoCloseable {
     private val sessionWorkers = premiumSessionWorkers(maximumConcurrentHandshakes)
+    private val sessionHttp = MojangSessionHttpClient()
     private val capacity = PremiumHandshakeCapacity(maximumConcurrentHandshakes)
     private val diagnostics = PremiumHandshakeDiagnostics(
         diagnosticsEnabled, diagnosticsMaximumLinesPerMinute, capacity::active,
@@ -151,8 +153,9 @@ internal class StandalonePremiumProtocolInterceptor(
         packetListenerField.set(
             connection,
             StandalonePremiumLoginListener(
-                server, connection, original.transferred, premiumLookup, cheapGuard, capacity, sessionWorkers,
-                unavailableMessage, rateLimitedMessage, overloadedMessage, invalidSessionMessage, diagnostics.newTrace(), onFailure,
+                server, connection, original.transferred, premiumLookup, cheapGuard, capacity, sessionWorkers, sessionHttp,
+                unavailableMessage, rateLimitedMessage, overloadedMessage, invalidSessionMessage, sessionUnavailableMessage,
+                diagnostics.newTrace(), onFailure,
             ),
         )
     }
@@ -180,9 +183,12 @@ internal class StandalonePremiumProtocolInterceptor(
         ))
     }
 
+    fun diagnosticSummary(): String = diagnostics.summary()
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         sessionWorkers.shutdownNow()
+        sessionHttp.close()
         cheapGuard.deactivateStandaloneProtocolOwnership()
         // Drain parent removals before another generation installs the same names.
         installedParents.forEach { channel ->

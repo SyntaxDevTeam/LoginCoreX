@@ -20,6 +20,13 @@ reload:
   success: '<green>Przeładowano ustawienia migracji dostępne w runtime. Aktywnych pominiętych katalogów: <count>.</green>'
   failure: '<red>Nie udało się przeładować konfiguracji. Popraw config.yml i sprawdź log serwera; poprzednie ustawienia nadal obowiązują.</red>'
 
+premium_diagnostics:
+  invalid_username: '<red>Podaj poprawny nick Minecraft.</red>'
+  busy: '<yellow>Diagnostyka trwa lub została właśnie wykonana. Odczekaj kilka sekund.</yellow>'
+  failed: '<red>[premium-check] Diagnostyka nie zakończyła się poprawnie.</red>'
+  result: '<gray>[premium-check] runtime=<white><runtime></white> mode=<white><mode></white> profile=<white><profile></white> session_https=<white><session></white></gray>'
+  detail: '<gray><detail></gray>'
+
 auth:
   premium_login_enabled: '<green>Od następnego połączenia zalogujesz się zweryfikowaną sesją Minecraft, bez hasła serwerowego.</green>'
   premium_login_verified_session_required: '<red>Komenda /premium wymaga zalogowania się na zweryfikowanym koncie Minecraft.</red>'
@@ -41,6 +48,7 @@ auth:
   premium_authentication_overloaded: "<red>Zbyt wiele równoczesnych weryfikacji sesji Minecraft. Spróbuj ponownie za chwilę.</red>"
   premium_session_invalid: "<red><b>LoginCoreX: nie potwierdzono sesji Minecraft.</b></red><newline><gray>Ten nick jest chroniony, ale usługi Minecraft nie potwierdziły, że klient jest zalogowany na konto właściciela. Zaloguj się w launcherze na konto Microsoft/Mojang będące właścicielem tego nicku, uruchom ponownie grę i spróbuj ponownie. Nie można użyć tego nicku bez potwierdzenia własności konta Minecraft.</gray>"
   mojang_unavailable: "<red>Nie można bezpiecznie zweryfikować statusu nicku. Spróbuj ponownie później.</red>"
+  premium_session_unavailable: "<red>Serwer nie mógł dokończyć weryfikacji sesji Minecraft. Spróbuj ponownie później.</red>"
   pre_auth_full: "<red>Serwer osiągnął limit trwających uwierzytelnień. Spróbuj ponownie za chwilę.</red>"
   password_mismatch: "<red>Podane hasła nie są identyczne.</red>"
   invalid_credentials: "<red>Nieprawidłowe dane logowania.</red>"

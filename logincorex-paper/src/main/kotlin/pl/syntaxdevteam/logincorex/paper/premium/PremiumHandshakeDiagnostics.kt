@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
 
-/** Opt-in, bounded diagnostics. Producers never perform logging or wait for the writer. */
+/** Aggregate counters plus opt-in tracing. Producers never wait for the writer. */
 internal class PremiumHandshakeDiagnostics(
     private val enabled: Boolean,
     private val maximumLinesPerMinute: Int,
@@ -21,7 +21,8 @@ internal class PremiumHandshakeDiagnostics(
     enum class Event {
         START, INVALID_HELLO, GUARD_DENIED, LOOKUP_START, LOOKUP_PREMIUM, LOOKUP_OFFLINE,
         LOOKUP_UNAVAILABLE, LATE_LOOKUP, SLOT_ACQUIRED, CAPACITY_DENIED, NATIVE_STATE,
-        NATIVE_VERIFIED, NATIVE_DENIED, SESSION_RETRY, TIMEOUT, DISCONNECTED, SLOT_RELEASED,
+        NATIVE_VERIFIED, NATIVE_DENIED, SESSION_RETRY, SESSION_ERROR, TIMEOUT, DISCONNECTED, SLOT_RELEASED,
+        SESSION_REQUEST_TIMEOUT, PRE_LOGIN_TIMEOUT, VERIFICATION_HANDOFF_TIMEOUT,
     }
 
     enum class NativeState { HELLO, KEY, AUTHENTICATING, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED }
@@ -45,7 +46,7 @@ internal class PremiumHandshakeDiagnostics(
         start()
     } else null
 
-    fun newTrace(): Trace? = if (enabled && !closed.get()) Trace(sequence.incrementAndGet()) else null
+    fun newTrace(): Trace? = if (closed.get()) null else Trace(if (enabled) sequence.incrementAndGet() else 0)
 
     inner class Trace internal constructor(private val id: Long) {
         private val started = nanoTime()
@@ -58,9 +59,10 @@ internal class PremiumHandshakeDiagnostics(
         fun record(event: Event, terminalEvent: Boolean = false, state: NativeState? = null, guard: PaperLoginGuardDecision? = null) {
             if (terminal || closed.get()) return
             terminal = terminalEvent
-            val now = nanoTime()
             counters.getValue(event).increment()
             if (guard != null) guardCounters.getValue(guard).increment()
+            if (!enabled) return
+            val now = nanoTime()
             if (event == Event.LOOKUP_START) lookupStarted = now
             if (event == Event.SLOT_ACQUIRED) handshakeStarted = now
             val elapsed = TimeUnit.NANOSECONDS.toMillis((now - started).coerceAtLeast(0))

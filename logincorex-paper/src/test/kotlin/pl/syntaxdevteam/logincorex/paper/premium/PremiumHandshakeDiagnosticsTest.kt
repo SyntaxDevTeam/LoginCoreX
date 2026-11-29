@@ -13,10 +13,13 @@ import pl.syntaxdevteam.logincorex.paper.premium.PremiumHandshakeDiagnostics.Eve
 
 class PremiumHandshakeDiagnosticsTest {
     @Test
-    fun `disabled diagnostics do not create traces or write`() {
-        PremiumHandshakeDiagnostics(false, 120, { 0 }, 32, { error("disabled sink") }).use {
-            assertNull(it.newTrace())
+    fun `trace logging can be disabled while aggregate counters keep recording`() {
+        val lines = CopyOnWriteArrayList<String>()
+        PremiumHandshakeDiagnostics(false, 120, { 0 }, 32, { lines += it }).use {
+            it.newTrace()!!.record(Event.SESSION_ERROR)
+            assertTrue(it.summary().contains("SESSION_ERROR=1"))
         }
+        assertTrue(lines.isEmpty())
     }
 
     @Test

@@ -8,6 +8,18 @@ import kotlin.test.assertFailsWith
 
 class PremiumHandshakeCapacityTest {
     @Test
+    fun `unclassified connections cannot occupy the slots reserved for confirmed profiles`() {
+        val capacity = PremiumHandshakeCapacity(8)
+        repeat(2) { assertTrue(capacity.tryAcquire(withoutLookup = true)) }
+        assertFalse(capacity.tryAcquire(withoutLookup = true))
+        repeat(6) { assertTrue(capacity.tryAcquire()) }
+        assertFalse(capacity.tryAcquire())
+        capacity.release(withoutLookup = true)
+        assertTrue(capacity.tryAcquire(withoutLookup = true))
+        assertEquals(8, capacity.active())
+    }
+
+    @Test
     fun `concurrent acquire and release never exceeds maximum`() {
         val capacity = PremiumHandshakeCapacity(4)
         val workers = java.util.concurrent.Executors.newFixedThreadPool(16)

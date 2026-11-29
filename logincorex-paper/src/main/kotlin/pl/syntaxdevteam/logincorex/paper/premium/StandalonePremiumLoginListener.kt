@@ -14,7 +14,9 @@ import pl.syntaxdevteam.logincorex.paper.security.PaperLoginCheapGuard
 import pl.syntaxdevteam.logincorex.paper.security.PaperLoginGuardDecision
 import pl.syntaxdevteam.logincorex.paper.premium.PremiumHandshakeDiagnostics.Event
 import java.net.InetSocketAddress
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Consumer
 
 /** Selects vanilla online authentication per connection while the server remains in offline mode. */
@@ -26,10 +28,12 @@ internal class StandalonePremiumLoginListener(
     private val cheapGuard: PaperLoginCheapGuard,
     private val capacity: PremiumHandshakeCapacity,
     private val sessionWorkers: java.util.concurrent.ExecutorService,
+    private val sessionHttp: MojangSessionHttpClient,
     private val unavailableMessage: Component,
     private val rateLimitedMessage: Component,
     private val overloadedMessage: Component,
     private val invalidSessionMessage: Component,
+    private val sessionUnavailableMessage: Component,
     private val diagnostics: PremiumHandshakeDiagnostics.Trace?,
     private val onFailure: Consumer<Throwable>,
 ) : ServerLoginPacketListenerImpl(minecraftServer, connection, transferred) {
@@ -39,6 +43,7 @@ internal class StandalonePremiumLoginListener(
 
     private val timeoutRecorded = AtomicBoolean()
     private val lookupCompleted = AtomicBoolean()
+    private var expectedPremiumUuid: UUID? = null
     private var admittedAddress: java.net.InetAddress? = null
 
     private var previousState: State? = null
@@ -81,7 +86,7 @@ internal class StandalonePremiumLoginListener(
                     diagnostics?.record(Event.LATE_LOOKUP)
                     return@execute
                 }
-                if (failure != null || result == null || result == MojangProfileLookupResult.Unavailable) {
+                if (failure != null || result == null) {
                     diagnostics?.record(Event.LOOKUP_UNAVAILABLE)
                     failure?.let(onFailure::accept)
                     disconnect(PaperAdventure.asVanilla(unavailableMessage))
@@ -93,26 +98,32 @@ internal class StandalonePremiumLoginListener(
                         diagnostics?.record(Event.LOOKUP_OFFLINE, terminalEvent = true)
                         super.handleHello(packet)
                     }
-                    is MojangProfileLookupResult.Premium -> beginPremiumAuthentication(packet)
-                    MojangProfileLookupResult.Unavailable -> disconnect(PaperAdventure.asVanilla(unavailableMessage))
+                    is MojangProfileLookupResult.Premium -> {
+                        diagnostics?.record(Event.LOOKUP_PREMIUM)
+                        beginPremiumAuthentication(packet, result.minecraftUuid)
+                    }
+                    MojangProfileLookupResult.Unavailable -> {
+                        diagnostics?.record(Event.LOOKUP_UNAVAILABLE)
+                        beginPremiumAuthentication(packet, expectedUuid = null)
+                    }
                 }
             }
         }
     }
 
-    private fun beginPremiumAuthentication(packet: ServerboundHelloPacket) {
-        diagnostics?.record(Event.LOOKUP_PREMIUM)
+    private fun beginPremiumAuthentication(packet: ServerboundHelloPacket, expectedUuid: UUID?) {
+        expectedPremiumUuid = expectedUuid
         premiumAuthenticationAttempted.set(true)
-        if (!capacity.tryAcquire()) {
+        if (!capacity.tryAcquire(withoutLookup = expectedUuid == null)) {
             diagnostics?.record(Event.CAPACITY_DENIED)
             disconnect(PaperAdventure.asVanilla(overloadedMessage))
             return
         }
-        capacityHeld.set(true)
-        diagnostics?.record(Event.SLOT_ACQUIRED)
         requestedUuid = packet.profileId()
         requestedUsername = packet.name()
         state = State.KEY
+        capacityHeld.set(true)
+        diagnostics?.record(Event.SLOT_ACQUIRED)
         connection.send(
             ClientboundHelloPacket(
                 "",
@@ -137,7 +148,10 @@ internal class StandalonePremiumLoginListener(
             throw IllegalStateException("Protocol error", failure)
         }
         val started = System.nanoTime()
+        val expectedUuid = expectedPremiumUuid
+        val username = checkNotNull(requestedUsername)
         val finished = AtomicBoolean()
+        val timeoutPhase = AtomicReference(Event.SESSION_REQUEST_TIMEOUT)
         val deadlineRef = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<*>?>()
         val taskRef = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<*>?>()
         val closeListener = io.netty.channel.ChannelFutureListener {
@@ -170,20 +184,36 @@ internal class StandalonePremiumLoginListener(
                 val result = PremiumSessionVerification().verify(started, ::active,
                     onRetry = { diagnostics?.record(Event.SESSION_RETRY) },
                 ) {
-                    minecraftServer.services().sessionService().hasJoinedServer(requestedUsername!!, digest, address)
+                    val remaining = PremiumSessionVerification.TIMEOUT_NANOS - (System.nanoTime() - started)
+                    sessionHttp.verify(username, digest, address, remaining)
                 }
                 if (result == null) {
                     diagnostics?.record(Event.NATIVE_DENIED)
                     fail(invalidSessionMessage)
                 } else {
+                    val verified = result
+                    val proof = StandalonePremiumSessionProof(verified.id(), verified.name())
+                    if (!proof.matches(expectedUuid ?: proof.uuid, username)) {
+                        diagnostics?.record(Event.NATIVE_DENIED)
+                        fail(invalidSessionMessage)
+                        return@FutureTask
+                    }
                     // Keep Paper's async/sync pre-login events and profile transformations.
                     // Never replay these events when retrying a service request.
                     if (active()) {
-                        val profile = PRE_LOGIN_EVENTS.invoke(this, result.profile()) as com.mojang.authlib.GameProfile
+                        timeoutPhase.set(Event.PRE_LOGIN_TIMEOUT)
+                        val profile = PRE_LOGIN_EVENTS.invoke(this, verified) as com.mojang.authlib.GameProfile
+                        timeoutPhase.set(Event.VERIFICATION_HANDOFF_TIMEOUT)
                         connection.channel.eventLoop().execute {
                             if (active() && System.nanoTime() - started < PremiumSessionVerification.TIMEOUT_NANOS &&
                                 finished.compareAndSet(false, true)) {
                                 cleanup()
+                                if (!proof.matches(profile.id(), profile.name())) {
+                                    diagnostics?.record(Event.NATIVE_DENIED)
+                                    disconnect(PaperAdventure.asVanilla(invalidSessionMessage))
+                                    return@execute
+                                }
+                                StandalonePremiumSessionProof.record(connection.channel, proof)
                                 minecraftServer.serverActivityMonitor.reportLoginActivity()
                                 authenticatedProfile = profile
                                 state = State.VERIFYING
@@ -197,17 +227,19 @@ internal class StandalonePremiumLoginListener(
                 Thread.currentThread().interrupt()
             } catch (_: Exception) {
                 // Includes exhausted service failures, deadline and pre-login errors: fail closed.
-                fail(unavailableMessage)
+                diagnostics?.record(Event.SESSION_ERROR)
+                fail(sessionUnavailableMessage)
             }
         }
         taskRef.set(task)
         val deadline = connection.channel.eventLoop().schedule({
             if (finished.compareAndSet(false, true)) {
                 diagnostics?.record(Event.TIMEOUT)
+                diagnostics?.record(timeoutPhase.get())
                 task.cancel(true)
                 cleanup()
                 if (connection.isConnected && connection.packetListener === this && state == State.AUTHENTICATING) {
-                    disconnect(PaperAdventure.asVanilla(unavailableMessage))
+                    disconnect(PaperAdventure.asVanilla(sessionUnavailableMessage))
                 }
             }
         }, PremiumSessionVerification.TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
@@ -245,7 +277,7 @@ internal class StandalonePremiumLoginListener(
 
     private fun releaseCapacity() {
         if (capacityHeld.compareAndSet(true, false)) {
-            capacity.release()
+            capacity.release(withoutLookup = expectedPremiumUuid == null)
             diagnostics?.record(Event.SLOT_RELEASED)
         }
     }
@@ -280,6 +312,7 @@ internal class StandalonePremiumLoginListener(
         fun verifyNativeCompatibility() {
             check(PRE_LOGIN_EVENTS.returnType == com.mojang.authlib.GameProfile::class.java)
             check(CHALLENGE_FIELD.type == ByteArray::class.java)
+            StandalonePremiumSessionProof.verifyNativeCompatibility()
         }
         // Resolve eagerly: incompatible Paper builds must fail initialization, never skip events.
         val PRE_LOGIN_EVENTS: java.lang.reflect.Method = ServerLoginPacketListenerImpl::class.java

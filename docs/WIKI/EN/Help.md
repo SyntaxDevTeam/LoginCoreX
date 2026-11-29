@@ -30,7 +30,9 @@ Close the game, sign in again to the Microsoft account owning the name in your l
 
 ## Username status cannot be verified
 
-Check server internet access and Minecraft service availability. This is different from verifying an already classified Minecraft session. Find `[mojang-lookup]` diagnostics:
+Run `lcx diagnose <username>` in the Paper console after a failed login. It reports runtime state, authentication mode, the normal profile lookup (including its cache), HTTPS reachability of Discovery and the session verification endpoint, the last server-wide lookup diagnostic, and standalone session counters. A parameterless `hasJoined` request can return 204 even though the player's own session has yet to be verified. The timeout counters distinguish session requests, Paper pre-login events, and the handoff to the connection event loop.
+
+For profile lookup failures, find `[mojang-lookup]` diagnostics. During a profile lookup outage, standalone Paper, Purpur and Folia can still verify a Minecraft session on the same connection.
 
 | Reason | Meaning |
 | --- | --- |
@@ -43,9 +45,9 @@ Check server internet access and Minecraft service availability. This is differe
 | `BACKOFF` | Pause following an earlier service error |
 | `INTERRUPTED` | Request interrupted, for example during shutdown |
 
-`retry_after_seconds` shows the remaining pause. HTTP 429 honors `Retry-After` as seconds or a date, capped at 24 hours; missing/invalid values use 60 seconds. Other service/transport failures pause for two seconds. Lookups do not retry automatically; another connection after the pause can try again. Valid cached results remain usable.
+`retry_after_seconds` shows the remaining pause. HTTP 429 honors `Retry-After` as seconds or a date, capped at 24 hours. Missing or invalid values use 60 seconds. Other service and transport failures pause for two seconds if the secondary endpoint cannot confirm the profile. Selected failures allow one request to the secondary official endpoint within the same deadline. `SECONDARY_RECOVERED` records a profile confirmed this way. Valid cached results remain usable.
 
-Each category logs at most once per 30 seconds. `suppressed` reports skipped repetitions. These lines contain no player data and do not require handshake diagnostics. A missing answer still denies admission; service failure is never treated as evidence of an unverified identity.
+Each category logs at most once per 30 seconds. `suppressed` reports skipped repetitions. These lines contain no player data and do not require handshake diagnostics. During a lookup outage, standalone admission still requires a valid Mojang session. For session verification errors and deadlines, check `SESSION_ERROR` or `TIMEOUT` in the optional `[premium-diag]` trace.
 
 Native Paper console messages such as `Failed to verify username` or `invalid session` may remain English even when player messages use another language.
 

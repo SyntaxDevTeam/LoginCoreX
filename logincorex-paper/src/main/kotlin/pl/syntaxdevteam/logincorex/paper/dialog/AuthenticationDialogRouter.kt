@@ -16,6 +16,7 @@ import pl.syntaxdevteam.logincorex.integrations.mojang.MojangProfileLookupResult
 import pl.syntaxdevteam.logincorex.integrations.LoginAdmissionDecision
 import pl.syntaxdevteam.logincorex.integrations.LoginAdmissionService
 import pl.syntaxdevteam.logincorex.paper.isolation.PreAuthAccess
+import pl.syntaxdevteam.logincorex.paper.premium.StandalonePremiumSessionProof
 import pl.syntaxdevteam.logincorex.paper.scheduler.PaperPlatformScheduler
 import pl.syntaxdevteam.logincorex.storage.AccountStorage
 import java.util.UUID
@@ -66,6 +67,12 @@ class AuthenticationDialogRouter(
     }
 
     private fun routeAfterAdmission(player: Player, username: AccountUsername) {
+        val proof = StandalonePremiumSessionProof.read(player.connection)
+        if (proof != null) {
+            if (proof.matches(player.uniqueId, username.value)) routePremium(player, username, proof.uuid)
+            else player.kick(premiumAuthenticationRequiredMessage)
+            return
+        }
         premiumLookup.lookupProfile(username).whenComplete { result, lookupFailure ->
             scheduler.entity(player, Runnable {
                 if (!player.isOnline || !access.isPreAuth(player.uniqueId)) return@Runnable
@@ -146,7 +153,7 @@ class AuthenticationDialogRouter(
                 if (!player.isOnline || !access.isPreAuth(player.uniqueId)) return@Runnable
                 if (failure != null) {
                     onFailure(failure)
-                    player.kick(lookupUnavailableMessage)
+                    player.kick(internalFailureMessage)
                 } else if (account?.state == AccountState.DEREGISTERED) {
                     player.kick(identityConflictMessage)
                 } else if (account == null) dialogs.showRegistration(player) else dialogs.showLogin(player)

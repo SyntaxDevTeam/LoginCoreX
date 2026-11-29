@@ -18,6 +18,7 @@ import pl.syntaxdevteam.logincorex.integrations.LoginAdmissionDecision
 import pl.syntaxdevteam.logincorex.integrations.LoginAdmissionService
 import pl.syntaxdevteam.logincorex.integrations.mojang.MojangProfileIdentityLookup
 import pl.syntaxdevteam.logincorex.integrations.mojang.MojangProfileLookupResult
+import pl.syntaxdevteam.logincorex.paper.premium.StandalonePremiumSessionProof
 import pl.syntaxdevteam.logincorex.storage.AccountStorage
 
 /**
@@ -83,6 +84,13 @@ class ConfigurationAuthenticationRouter(
         context: AuthenticationFormContext,
     ) {
         try {
+            val proof = StandalonePremiumSessionProof.read(connection)
+            if (proof != null) {
+                if (proof.matches(context.minecraftUuid, context.username.value)) {
+                    routePremium(connection, ticket, context, proof.uuid)
+                } else deny(connection, ticket, premiumRequiredMessage)
+                return
+            }
             lookup.lookupProfile(context.username).whenComplete { result, failure ->
                 if (!current(connection, ticket, context)) return@whenComplete
                 if (failure != null || result == null || result == MojangProfileLookupResult.Unavailable) {
@@ -179,7 +187,7 @@ class ConfigurationAuthenticationRouter(
                 if (!current(connection, ticket, context)) return@whenComplete
                 if (failure != null) {
                     val _ = runCatching { onFailure(failure) }
-                    deny(connection, ticket, lookupUnavailableMessage)
+                    deny(connection, ticket, internalFailureMessage)
                 } else if (account?.state == AccountState.DEREGISTERED) {
                     deny(connection, ticket, identityConflictMessage)
                 } else {

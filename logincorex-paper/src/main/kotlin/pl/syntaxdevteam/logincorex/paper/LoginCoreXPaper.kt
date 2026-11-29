@@ -12,6 +12,7 @@ import pl.syntaxdevteam.logincorex.paper.command.MutableAdminHelpCommandGateway
 import pl.syntaxdevteam.logincorex.paper.command.MutableConsentCommandGateway
 import pl.syntaxdevteam.logincorex.paper.command.MutableReloadCommandGateway
 import org.bukkit.entity.Player
+import org.bukkit.command.CommandSender
 import pl.syntaxdevteam.logincorex.paper.loader.PluginInitializer
 import pl.syntaxdevteam.core.logging.Logger
 import pl.syntaxdevteam.message.MessageHandler
@@ -48,6 +49,10 @@ class LoginCoreXPaper : JavaPlugin() {
     private var initializer: PluginInitializer? = null
 
     internal fun isAuthenticated(player: Player): Boolean = initializer?.isAuthenticated(player) == true
+
+    internal fun diagnosePremium(sender: CommandSender, username: String) {
+        initializer?.diagnosePremium(sender, username)
+    }
 
     override fun onEnable() {
         val current = PluginInitializer(this)

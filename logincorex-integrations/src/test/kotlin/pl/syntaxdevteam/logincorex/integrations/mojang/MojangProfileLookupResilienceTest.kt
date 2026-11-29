@@ -42,6 +42,18 @@ class MojangProfileLookupResilienceTest {
     private val premiumBody = """{"id":"0123456789abcdef0123456789abcdef","name":"ProbeUser"}"""
 
     @Test
+    fun `session HTTPS probe distinguishes a response from DNS failure without a player profile request`() = fixture { f ->
+        f.client.beforeSend = { request ->
+            assertEquals(URI.create("https://sessionserver.mojang.com/session/minecraft/hasJoined"), request.uri())
+        }
+        f.client.status = 204
+        assertEquals(SessionServerProbe(httpStatus = 204), f.lookup.probeSessionServer().toCompletableFuture().join())
+        f.client.failure = UnknownHostException()
+        assertEquals(SessionServerProbe(failure = MojangLookupFailure.DNS_ERROR),
+            f.lookup.probeSessionServer().toCompletableFuture().join())
+    }
+
+    @Test
     fun `429 respects Retry-After across usernames and recovers after cooldown`() = fixture { f ->
         f.client.status = 429
         f.client.retryAfter = "60"
@@ -68,6 +80,7 @@ class MojangProfileLookupResilienceTest {
             ) else header
             f.lookup(username)
             assertEquals(if (header == "date") 90L else 86400L, f.diagnostic().retryAfterSeconds)
+            assertEquals(1, f.client.calls.get())
         }
     }
 
@@ -101,7 +114,70 @@ class MojangProfileLookupResilienceTest {
             assertFalse(diagnostic.logLine().contains("must not be logged"))
             assertFalse(diagnostic.logLine().contains(username.value))
             f.lookup(other)
+            assertEquals(2, f.client.calls.get())
+        }
+    }
+
+    @Test
+    fun `primary can return a valid profile after half of the configured budget`() {
+        val nanos = java.util.concurrent.atomic.AtomicLong()
+        fixture(nanoTime = nanos::get) { f ->
+            f.client.body = premiumBody
+            f.client.beforeSend = { request ->
+                val responseTime = Duration.ofMillis(1500)
+                val timeout = request.timeout().orElseThrow()
+                if (timeout < responseTime) {
+                    nanos.addAndGet(timeout.toNanos())
+                    throw HttpTimeoutException("profile is still loading")
+                }
+                nanos.addAndGet(responseTime.toNanos())
+                f.client.status = 200
+            }
+
+            assertIs<MojangProfileLookupResult.Premium>(f.lookup(username))
             assertEquals(1, f.client.calls.get())
+        }
+    }
+
+    @Test
+    fun `secondary official endpoint recovers a profile within the total time budget`() {
+        val nanos = java.util.concurrent.atomic.AtomicLong()
+        fixture(nanoTime = nanos::get) { f ->
+            f.client.beforeSend = { request ->
+                when (request.uri().host) {
+                    "api.minecraftservices.com" -> {
+                        assertEquals(Duration.ofSeconds(2), request.timeout().orElseThrow())
+                        nanos.set(TimeUnit.MILLISECONDS.toNanos(700))
+                        throw UnknownHostException()
+                    }
+                    "api.mojang.com" -> {
+                        assertEquals(Duration.ofMillis(1300), request.timeout().orElseThrow())
+                        f.client.status = 200
+                        f.client.body = premiumBody
+                    }
+                    else -> error("Unexpected endpoint: ${request.uri().host}")
+                }
+                assertEquals("/minecraft/profile/lookup/name/ProbeUser", request.uri().path)
+            }
+            assertIs<MojangProfileLookupResult.Premium>(f.lookup(username))
+            assertEquals(MojangLookupFailure.SECONDARY_RECOVERED, f.diagnostic().reason)
+            assertIs<MojangProfileLookupResult.Premium>(f.lookup(username))
+            assertEquals(2, f.client.calls.get())
+        }
+    }
+
+    @Test
+    fun `secondary absence cannot open offline login and secondary rate limit pauses lookups`() {
+        for (secondaryStatus in listOf(204, 404, 429)) fixture { f ->
+            f.client.beforeSend = { request ->
+                f.client.status = if (request.uri().host == "api.minecraftservices.com") 503 else secondaryStatus
+            }
+            assertEquals(MojangProfileLookupResult.Unavailable, f.lookup(username))
+            val diagnostic = f.diagnostic()
+            assertEquals(if (secondaryStatus == 429) 429 else 503, diagnostic.httpStatus)
+            assertEquals(if (secondaryStatus == 429) 60L else 2L, diagnostic.retryAfterSeconds)
+            assertEquals(MojangProfileLookupResult.Unavailable, f.lookup(other))
+            assertEquals(2, f.client.calls.get())
         }
     }
 
@@ -322,7 +398,7 @@ class MojangProfileLookupResilienceTest {
         @Volatile var body = "{}"
         @Volatile var retryAfter: String? = null
         @Volatile var failure: Exception? = null
-        @Volatile var beforeSend: () -> Unit = {}
+        @Volatile var beforeSend: (HttpRequest) -> Unit = {}
         @Volatile var stopped = false
         @Volatile var lastTimeout: Duration? = null
         override fun cookieHandler(): Optional<CookieHandler> = Optional.empty()
@@ -335,13 +411,18 @@ class MojangProfileLookupResilienceTest {
         override fun version(): Version = Version.HTTP_1_1
         override fun executor(): Optional<Executor> = Optional.empty()
         override fun shutdownNow() { stopped = true }
-        override fun <T : Any?> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> = error("unused")
+        override fun <T : Any?> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> =
+            try {
+                CompletableFuture.completedFuture(send(request, handler))
+            } catch (failure: Exception) {
+                CompletableFuture.failedFuture(failure)
+            }
         override fun <T : Any?> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>, push: HttpResponse.PushPromiseHandler<T>): CompletableFuture<HttpResponse<T>> = error("unused")
         @Suppress("UNCHECKED_CAST")
         override fun <T : Any?> send(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): HttpResponse<T> {
             calls.incrementAndGet()
             lastTimeout = request.timeout().orElse(null)
-            beforeSend()
+            beforeSend(request)
             failure?.let { throw it }
             return object : HttpResponse<String> {
                 override fun statusCode(): Int = status

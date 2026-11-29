@@ -26,7 +26,7 @@ Use `/logout` to end your session and disconnect. Your account is retained; the 
 
 ## Verified Minecraft identity
 
-If you own an official Minecraft account, sign in to it in your launcher. Your identity is verified during connection, but by default you still use your own server password. After signing in, run `/premium` to use only your official Minecraft session on future visits. Never enter your Microsoft password in a server dialog. See [Account identities](Premium.md) for UUID migration information.
+Sign in to your own licensed Minecraft account in your launcher. Your identity is verified during connection, but by default you still use your own server password. After signing in, run `/premium` to use only your official Minecraft session on future visits. Never enter your Microsoft password in a server dialog. See [Account identities](Premium.md) for UUID migration information.
 
 ## Privacy choices
 

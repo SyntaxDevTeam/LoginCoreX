@@ -23,7 +23,7 @@ After upgrading from a version with the `logincorex.auth.skip-password` permissi
 
 Sign in to Microsoft in your launcher. Never enter your Microsoft password in a server form.
 
-Choosing another player's protected Minecraft username in a launcher never grants access. Failed ownership verification denies access rather than switching to an unverified identity. Use another, unclaimed name if you do not own the official account.
+Choosing another player's protected Minecraft username in a launcher never grants access. Failed ownership verification denies access rather than switching to an unverified identity. Sign in with your own licensed Minecraft account; contact server staff if your server identity needs correction.
 
 If session verification fails, close Minecraft, sign in again to the correct account in your launcher and restart the game. If many players are affected, staff should check connectivity to Minecraft services. Outages can also prevent classification of a new username.
 

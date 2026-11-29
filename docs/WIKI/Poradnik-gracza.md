@@ -34,7 +34,7 @@ Wpisz `/logout`, aby zakończyć logowanie i rozłączyć się z serwerem. Konto
 
 ## Weryfikacja konta Minecraft
 
-Jeśli posiadasz oficjalne konto Minecraft, zaloguj się na nie w launcherze. Serwer zweryfikuje Twoją tożsamość, a następnie domyślnie poprosi o hasło do konta serwerowego. Po zalogowaniu wpisz `/premium`, aby przy kolejnych wejściach logować się wyłącznie przez oficjalną sesję Minecraft. Hasła do konta Microsoft nie wpisuj w oknie serwera. Szczegóły na stronie [tożsamości konta](Premium.md).
+Zaloguj się w launcherze na własne licencjonowane konto Minecraft. Serwer zweryfikuje Twoją tożsamość, a następnie domyślnie poprosi o hasło do konta serwerowego. Po zalogowaniu wpisz `/premium`, aby przy kolejnych wejściach logować się wyłącznie przez oficjalną sesję Minecraft. Hasła do konta Microsoft nie wpisuj w oknie serwera. Szczegóły na stronie [tożsamości konta](Premium.md).
 
 ## Pamiętaj o swoim ekranie
 

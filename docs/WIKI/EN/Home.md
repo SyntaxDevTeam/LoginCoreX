@@ -8,7 +8,9 @@ LoginCoreX protects access to Minecraft Java Edition servers with in-game authen
 
 ## Recommended use
 
-Keep native Minecraft authentication enabled with `online-mode=true` at the public entry point whenever possible. If your deployment requires disabling it, use LoginCoreX to block unauthorized access and protect official Minecraft usernames from impersonation. LoginCoreX requires a verified Minecraft session for protected usernames and denies access if verification fails.
+LoginCoreX protects server access through authentication, account security and identity verification. Keep native Minecraft authentication enabled (`online-mode=true`) at the public entry point whenever possible. Where native authentication is not performed by the server (`online-mode=false`), LoginCoreX assumes responsibility for server-account authentication and access control, including official Minecraft session verification for protected usernames. Failed verification denies access. A server-account password is not proof of Minecraft ownership or a substitute for a valid game license.
+
+**Current compatibility:** the standalone Paper module does not yet support native `online-mode=true`; it fails closed during initialization in that mode. Keep native authentication enabled if you do not need the plugin's managed authentication mode. For proxy deployments, distinguish the public entry point from the private backend; see the installation and Velocity guides.
 
 We do not support piracy. Use a licensed copy of Minecraft: Java Edition and buy the game from the official store. [Minecraft.net](https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc)
 
@@ -16,7 +18,7 @@ Whether you run a server for friends or a growing community, start with a local 
 
 ## What do you get?
 
-- **Registration and sign-in for everyone:** create an account and enter a password in a Minecraft dialog without typing it into chat or a command.
+- **Server-account registration and sign-in:** create an account and enter a password in a Minecraft dialog without typing it into chat or a command.
 - **Premium username impersonation protection:** choosing someone else's protected name in a launcher does not grant access to their account. Ownership must be confirmed through official Minecraft session verification.
 - **Protected gameplay:** players waiting for authentication cannot interact with the world.
 - **Abuse controls:** limits on connections, password attempts, registrations and reconnects.

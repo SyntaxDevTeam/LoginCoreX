@@ -27,7 +27,7 @@ Nie podawaj hasła do Microsofta w oknie serwera. Na konto Microsoft logujesz si
 
 Nikt nie może wejść na chroniony nick tylko dlatego, że wpisał go w launcherze. Jeśli nie uda się potwierdzić właściciela konta Minecraft, połączenie zostanie odrzucone.
 
-Jeśli wybrany nick jest już powiązany z oficjalnym kontem Minecraft innego gracza, wybierz inną, niezajętą nazwę.
+Zaloguj się na własne licencjonowane konto Minecraft. Jeśli Twoja tożsamość serwerowa wymaga korekty, skontaktuj się z administracją.
 
 ## „Nie potwierdzono sesji Minecraft”
 

@@ -6,11 +6,11 @@
 
 Install LoginCoreX Velocity in the proxy's `plugins` folder and LoginCoreX Paper on the game backend. The proxy module alone does not provide password forms or world isolation. Validate your complete network on a private environment.
 
-Whenever possible, keep `online-mode = true` on the public proxy and use native Minecraft authentication without the LoginCoreX proxy module. The example below applies when LoginCoreX handles authentication at the entry point. The `online-mode=false` setting in `server.properties` is for the private backend using modern forwarding. See [recommended use](Home.md#recommended-use).
+Keep native Minecraft authentication at the public entry point whenever possible. The current LoginCoreX proxy module selects authentication per connection and can override Velocity's global mode; `online-mode = true` alone does not guarantee native-only authentication with that module installed. The example below is limited to a deployment already using plugin-managed authentication. The private backend's `online-mode=false` setting is a modern-forwarding requirement, not an instruction to disable native authentication at the public entry point. See [recommended use](Home.md#recommended-use).
 
 ## Forwarding setup
 
-With the proxy stopped, configure `velocity.toml`:
+For an existing plugin-managed deployment, verify the forwarding settings in `velocity.toml` with the proxy stopped:
 
 ```toml
 online-mode = false

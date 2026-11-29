@@ -20,6 +20,16 @@ Gracze potrzebują klientów obsługujących formularze logowania. Samo dopuszcz
 
 LoginCoreX używa MessageHandler **1.3.0-R0.4-SNAPSHOT** w wariancie Paper lub Velocity. Loader pobiera odpowiedni artefakt, a komponenty Adventure i serializatory pochodzą z serwera lub proxy. Do dystrybucji dołączamy SyntaxCore po usunięciu jego kopii bibliotek platformowych.
 
+## Tryby uwierzytelniania
+
+| Wdrożenie | Aktualne działanie |
+| --- | --- |
+| Samodzielny Paper, `online-mode=true` | Natywne uwierzytelnianie Minecraft; LoginCoreX blokuje dostęp przy inicjalizacji (fail-closed). Plugin nie obsługuje jeszcze tego trybu. |
+| Samodzielny Paper, `online-mode=false` | LoginCoreX zarządza uwierzytelnianiem kont serwerowych, weryfikacją sesji chronionych nicków i kontrolą dostępu. |
+| Velocity z prywatnym backendem Paper | Modern forwarding uwierzytelnia połączenie proxy–backend; backend nie może być dostępny publicznie. Zobacz [instrukcję sieci](Velocity.md). |
+
+Gdy jest to możliwe, zachowaj natywne uwierzytelnianie Minecraft na publicznym wejściu. Uwierzytelnione lokalnie konto serwerowe nie potwierdza posiadania gry. Korzystaj z licencjonowanych klientów Minecraft.
+
 ## Logowanie przed wejściem do świata
 
 Domyślnie gracz czekający na logowanie pozostaje odizolowany od rozgrywki. Opcjonalny tryb `authentication.prejoin.experimental-enabled` przenosi logowanie przed wejście do świata. Jest domyślnie wyłączony; na publicznym serwerze pozostaw go wyłączonym. Przy migracji UUID na oficjalnie zweryfikowaną tożsamość Minecraft gracz potwierdza dotychczasowe hasło serwerowe i zostaje rozłączony na czas przenoszenia danych.

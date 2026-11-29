@@ -6,7 +6,7 @@
 
 ## Choose an authentication mode
 
-Keep `online-mode=true` at your public entry point if you can use native Minecraft authentication. On standalone Paper, Purpur or Folia, use that setup without LoginCoreX. The procedure below is for deployments that require the plugin to handle authentication. See [recommended use](Home.md#recommended-use).
+Keep `online-mode=true` at the public entry point whenever possible. The current standalone Paper module supports plugin-managed authentication only and fails closed with native `online-mode=true`. Where the server does not perform native authentication, LoginCoreX is responsible for server-account authentication and access control; this does not establish game ownership or replace a Minecraft license. Review [authentication modes](Compatibility.md#authentication-modes) and [recommended use](Home.md#recommended-use) before choosing a deployment.
 
 ## Before you start
 
@@ -36,7 +36,7 @@ Distributions are written to `logincorex-paper/build/libs` and `logincorex-veloc
 
 1. Stop the server and back up its files.
 2. Put the matching Paper JAR in `plugins`.
-3. Set `online-mode=false` in `server.properties`. The current standalone LoginCoreX deployment requires this setting.
+3. Verify that your existing deployment uses the supported plugin-managed authentication mode (`online-mode=false` in `server.properties`). This is a current compatibility limitation, not a recommendation to disable native authentication on an existing online-mode server.
 4. Leave Velocity support disabled in `config/paper-global.yml` on standalone servers.
 5. Start the test server and let the plugin create its configuration and account database.
 6. Check the console for readiness and resolve startup errors before opening access.

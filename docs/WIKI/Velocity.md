@@ -6,7 +6,7 @@
 
 Velocity to wejście do sieci serwerów: gracz łączy się z jednym adresem, a proxy przekazuje go do serwera gry. LoginCoreX ma osobną wersję na Velocity oraz wersję Paper na serwer gry.
 
-Jeśli sieć może korzystać z natywnej weryfikacji Minecraft, pozostaw `online-mode = true` na publicznym proxy i korzystaj z natywnego uwierzytelniania bez modułu LoginCoreX na proxy. Poniższy przykład dotyczy wdrożenia, w którym LoginCoreX przejmuje uwierzytelnianie na wejściu. W takim wdrożeniu wymagane są oba moduły. Ustawienie `online-mode=false` w pliku `server.properties` dotyczy prywatnego backendu z modern forwarding. Zobacz [zalecane użycie](Home.md#zalecane-użycie).
+Gdy jest to możliwe, zachowaj natywne uwierzytelnianie Minecraft na publicznym wejściu. Aktualny moduł LoginCoreX na proxy wybiera sposób uwierzytelniania osobno dla każdego połączenia i może nadpisać globalny tryb Velocity; samo `online-mode = true` nie gwarantuje wyłącznie natywnej weryfikacji z zainstalowanym modułem. Poniższy przykład dotyczy wyłącznie istniejącego wdrożenia z uwierzytelnianiem zarządzanym przez plugin, które wymaga obu modułów. Ustawienie `online-mode=false` w `server.properties` prywatnego backendu wynika z modern forwarding i nie jest instrukcją wyłączania natywnego uwierzytelniania na publicznym wejściu. Zobacz [zalecane użycie](Home.md#zalecane-użycie).
 
 ## Co zainstalować?
 
@@ -14,7 +14,7 @@ Plik LoginCoreX dla Velocity umieść w `plugins` proxy. Plik Paper umieść w `
 
 ## Ustawienia Velocity
 
-Przy wyłączonym proxy w `velocity.toml` ustaw:
+W istniejącym wdrożeniu z uwierzytelnianiem zarządzanym przez plugin, przy wyłączonym proxy sprawdź ustawienia forwardingu w `velocity.toml`:
 
 ```toml
 online-mode = false

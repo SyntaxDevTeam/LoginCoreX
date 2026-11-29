@@ -20,6 +20,16 @@ Players need clients that can display authentication dialogs. Allowing an older 
 
 LoginCoreX uses the Paper or Velocity variant of MessageHandler **1.3.0-R0.4-SNAPSHOT**. The loader fetches the matching artifact, and the server or proxy provides Adventure components and serializers. The distribution includes SyntaxCore with its bundled copies of platform libraries removed.
 
+## Authentication modes
+
+| Deployment | Current behavior |
+| --- | --- |
+| Standalone Paper, `online-mode=true` | Native Minecraft authentication; LoginCoreX initialization fails closed. This mode is not currently supported by the plugin. |
+| Standalone Paper, `online-mode=false` | LoginCoreX manages server-account authentication, protected-name session verification and access control. |
+| Velocity with private Paper backend | Modern forwarding authenticates the proxy-to-backend connection; the backend must not be publicly reachable. See the [network guide](Velocity.md). |
+
+Keep native Minecraft authentication at the public entry point whenever possible. A locally authenticated server account is not proof of game ownership. Use licensed Minecraft clients.
+
 ## Authentication before world entry
 
 By default, the player is isolated from gameplay while waiting to sign in. The optional `authentication.prejoin.experimental-enabled` mode moves authentication before world entry. It is off by default; keep it disabled on a public server. Accounts needing account UUID migration must confirm the old server password and disconnect while data is moved.

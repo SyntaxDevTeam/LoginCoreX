@@ -27,13 +27,15 @@ Designed for Paper and Velocity, it provides secure player registration, authent
 
 ## Recommended use
 
-Keep native Minecraft authentication enabled with `online-mode=true` at the public entry point whenever possible. If your deployment requires disabling it, use LoginCoreX to block unauthorized access and protect official Minecraft usernames from impersonation. LoginCoreX requires a verified Minecraft session for protected usernames and denies access if verification fails.
+LoginCoreX protects server access through authentication, account security and identity verification. Keep native Minecraft authentication enabled (`online-mode=true`) at the public entry point whenever possible. Where native authentication is not performed by the server (`online-mode=false`), LoginCoreX assumes responsibility for server-account authentication and access control, including official Minecraft session verification for protected usernames. Failed verification denies access. A server-account password is not proof of Minecraft ownership or a substitute for a valid game license.
+
+**Current compatibility:** the standalone Paper module does not yet support native `online-mode=true`; it fails closed during initialization in that mode. Keep native authentication enabled if you do not need the plugin's managed authentication mode. For proxy deployments, distinguish the public entry point from the private backend; see the installation and Velocity guides.
 
 We do not support piracy. Use a licensed copy of Minecraft: Java Edition and buy the game from the official store. [Minecraft.net](https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc)
 
 ## ✨ Why LoginCoreX?
 
-- **Registration and login for everyone.** Every player registers and uses an in-game password dialog by default, without placing passwords in commands or chat.
+- **Server-account authentication.** By default, players register and authenticate through an in-game password dialog, without placing passwords in commands or chat.
 - **Verified Minecraft identity protection.** Officially owned usernames are checked against the Minecraft session; signed-in players with a verified session can enable passwordless login with `/premium`. Failed verification of a protected username denies access.
 - **World protection before login.** PRE_AUTH isolation blocks movement, interactions, inventory actions, combat, chat, and unauthorized commands.
 - **Abuse prevention.** Limits on connections, password attempts, registrations, and reconnects help control bots and brute-force attempts.
@@ -60,11 +62,11 @@ See the [installation guide](docs/WIKI/EN/Installation.md) for artifact selectio
 
 ## ⚙️ Quick start
 
-Use these steps only if your standalone deployment requires LoginCoreX to handle authentication. For native Minecraft authentication on a standalone server, keep `online-mode=true` and run without LoginCoreX.
+Start by reviewing [authentication mode compatibility](docs/WIKI/EN/Compatibility.md#authentication-modes). Do not disable native Minecraft authentication simply to install a plugin. The steps below apply to a supported deployment where LoginCoreX manages authentication.
 
 1. Prepare a test server with Java 25 and back up your data.
 2. Stop the server and place the appropriate JAR in `plugins`.
-3. Set `online-mode=false` in `server.properties` as required by the current standalone LoginCoreX deployment. Leave Paper's Velocity support disabled.
+3. Review your existing authentication topology against the [installation guide](docs/WIKI/EN/Installation.md). Do not change authentication settings until you have confirmed compatibility.
 4. Start the server and check the console for LoginCoreX readiness. The plugin creates its configuration and SQLite database.
 5. Customize `plugins/LoginCoreX/config.yml`, messages, and your privacy policy URL. Restart the server.
 6. Test registration, repeat login, reconnecting without a password form after using `/premium` with a verified account, and isolation before authentication. Verify that an unverified session is denied access to a protected Minecraft username.

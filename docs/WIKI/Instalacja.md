@@ -6,7 +6,7 @@
 
 ## Wybierz tryb uwierzytelniania
 
-Jeżeli możesz korzystać z natywnej weryfikacji Minecraft, pozostaw `online-mode=true` na publicznym punkcie wejścia. Na samodzielnym Paper, Purpur lub Folia wybierz w takim przypadku instalację bez LoginCoreX. Poniższa procedura dotyczy wdrożenia, które wymaga powierzenia uwierzytelniania wtyczce. Zobacz [zalecane użycie](Home.md#zalecane-użycie).
+Jeżeli możesz korzystać z natywnej weryfikacji Minecraft, pozostaw `online-mode=true` na publicznym punkcie wejścia. Aktualny moduł Paper na samodzielnym serwerze obsługuje wyłącznie uwierzytelnianie zarządzane przez plugin i blokuje dostęp w trybie natywnym `online-mode=true`. Gdy serwer nie wykonuje natywnego uwierzytelniania, LoginCoreX odpowiada za uwierzytelnianie kont serwerowych i kontrolę dostępu; nie potwierdza to posiadania gry ani nie zastępuje licencji Minecraft. Przed wyborem wdrożenia zobacz [tryby uwierzytelniania](Zgodnosc.md#tryby-uwierzytelniania) i [zalecane użycie](Home.md#zalecane-użycie).
 
 ## Zanim zaczniesz
 
@@ -40,7 +40,7 @@ Wyniki znajdziesz w `logincorex-paper/build/libs` i `logincorex-velocity/build/l
 
 1. Wyłącz serwer i zrób kopię jego plików.
 2. Umieść plik LoginCoreX w katalogu `plugins`.
-3. W `server.properties` ustaw `online-mode=false`. Jest to wymaganie obecnego wdrożenia LoginCoreX na samodzielnym serwerze.
+3. Sprawdź, czy istniejące wdrożenie korzysta ze wspieranego trybu uwierzytelniania zarządzanego przez plugin (`online-mode=false` w `server.properties`). Jest to aktualne ograniczenie kompatybilności, a nie zalecenie wyłączenia natywnego uwierzytelniania na działającym serwerze online-mode.
 4. Jeśli serwer działa samodzielnie, pozostaw obsługę Velocity wyłączoną w `config/paper-global.yml`.
 5. Uruchom serwer testowy. Plugin przygotuje swoje pliki i bazę kont.
 6. Sprawdź konsolę. Jeśli pojawi się błąd uruchomienia LoginCoreX, rozwiąż go przed otwarciem serwera dla graczy.

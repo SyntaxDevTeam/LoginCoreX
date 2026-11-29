@@ -8,13 +8,15 @@ LoginCoreX to plugin do logowania na serwerach Minecraft Java Edition. Pomaga ch
 
 ## Zalecane użycie
 
-Zalecamy natywne uwierzytelnianie Minecraft w trybie `online-mode=true` na publicznym punkcie wejścia. Jeśli wdrożenie wymaga wyłączenia tego trybu, używaj LoginCoreX do blokowania nieautoryzowanego dostępu i ochrony nicków premium przed podszywaniem się. Gracz może użyć chronionego nicku tylko po potwierdzeniu sesji Minecraft. Nieudana weryfikacja kończy połączenie.
+LoginCoreX chroni dostęp do serwera poprzez uwierzytelnianie, zabezpieczenie kont i weryfikację tożsamości. Na publicznym punkcie wejścia zalecamy zachowanie natywnego uwierzytelniania Minecraft (`online-mode=true`), gdy jest to możliwe. Gdy serwer nie wykonuje natywnego uwierzytelniania (`online-mode=false`), LoginCoreX przejmuje odpowiedzialność za uwierzytelnianie kont serwerowych i kontrolę dostępu, w tym oficjalną weryfikację sesji Minecraft dla chronionych nicków. Nieudana weryfikacja kończy połączenie. Hasło serwerowe nie potwierdza posiadania gry i nie zastępuje ważnej licencji Minecraft.
+
+**Aktualna zgodność:** moduł Paper na samodzielnym serwerze nie obsługuje jeszcze natywnego `online-mode=true`; w tym trybie inicjalizacja kończy się blokadą dostępu (fail-closed). Jeśli nie potrzebujesz trybu uwierzytelniania zarządzanego przez plugin, zachowaj natywne uwierzytelnianie. W sieci proxy rozróżnij publiczne wejście i prywatny backend; zobacz instrukcje instalacji i Velocity.
 
 Nie popieramy piractwa. Zachęcamy do korzystania z legalnej kopii gry i zakupu Minecraft: Java Edition w oficjalnym sklepie. [Minecraft.net](https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc)
 
 ## Co zyskujesz?
 
-- **Rejestracja i logowanie dla każdego.** Gracz wpisuje hasło w oknie Minecrafta. Nie musi pamiętać komendy ani wpisywać hasła na czacie.
+- **Rejestracja i logowanie do konta serwerowego.** Gracz wpisuje hasło w oknie Minecrafta. Nie musi pamiętać komendy ani wpisywać hasła na czacie.
 - **Ochronę nicków graczy premium przed podszywaniem się.** Samo wpisanie cudzego nicku w launcherze nie daje dostępu do konta. Właściciel chronionego nicku musi pomyślnie przejść oficjalną weryfikację sesji Minecraft.
 - **Spokojniejszy start gry.** Przed zalogowaniem gracz jest oddzielony od normalnej rozgrywki.
 - **Mniej nadużyć.** Plugin ogranicza masowe połączenia, zgadywanie haseł i tworzenie wielu kont.

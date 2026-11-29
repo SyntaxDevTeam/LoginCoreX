@@ -4,7 +4,9 @@
 
 [Home](Home.md) · [Konfiguracja](Konfiguracja.md) · [Integracje](Integracje.md)
 
-Zalecamy natywne uwierzytelnianie Minecraft w trybie `online-mode=true` na publicznym punkcie wejścia. Jeśli wdrożenie wymaga wyłączenia tego trybu, używaj LoginCoreX do blokowania nieautoryzowanego dostępu i ochrony nicków premium przed podszywaniem się. Gracz może użyć chronionego nicku tylko po potwierdzeniu sesji Minecraft. Nieudana weryfikacja kończy połączenie. [Zalecane użycie](Home.md#zalecane-użycie)
+LoginCoreX chroni dostęp do serwera poprzez uwierzytelnianie, zabezpieczenie kont i weryfikację tożsamości. Na publicznym punkcie wejścia zalecamy zachowanie natywnego uwierzytelniania Minecraft (`online-mode=true`), gdy jest to możliwe. Gdy serwer nie wykonuje natywnego uwierzytelniania (`online-mode=false`), LoginCoreX przejmuje odpowiedzialność za uwierzytelnianie kont serwerowych i kontrolę dostępu, w tym oficjalną weryfikację sesji Minecraft dla chronionych nicków. Nieudana weryfikacja kończy połączenie. Hasło serwerowe nie potwierdza posiadania gry i nie zastępuje ważnej licencji Minecraft.
+
+**Aktualna zgodność:** moduł Paper na samodzielnym serwerze nie obsługuje jeszcze natywnego `online-mode=true`; w tym trybie inicjalizacja kończy się blokadą dostępu (fail-closed). Jeśli nie potrzebujesz trybu uwierzytelniania zarządzanego przez plugin, zachowaj natywne uwierzytelnianie. W sieci proxy rozróżnij publiczne wejście i prywatny backend; zobacz instrukcje instalacji i Velocity. [Zalecane użycie](Home.md#zalecane-użycie)
 
 ## Najpierw logowanie, potem rozgrywka
 

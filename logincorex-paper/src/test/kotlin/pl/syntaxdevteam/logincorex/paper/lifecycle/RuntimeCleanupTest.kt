@@ -28,20 +28,37 @@ class RuntimeCleanupTest {
         assertTrue(cleanup.isCompletedExceptionally)
     }
 
-    @Test fun `timeout does not mark a running cleanup as finished`() {
+    @Test fun `timeout interrupts cleanup and permanently fails the maintenance future`() {
         val cleanup = CompletableFuture<Void>()
         val release = CountDownLatch(1)
+        val interrupted = CountDownLatch(1)
+        val worker = CompletableFuture<Thread>()
         try {
-            assertFailsWith<TimeoutException> {
-                awaitRuntimeCleanup(cleanup, Duration.ofMillis(20)) {
-                    check(release.await(10, TimeUnit.SECONDS))
+            val failure = assertFailsWith<IllegalStateException> {
+                awaitRuntimeCleanup(cleanup, Duration.ofMillis(100)) {
+                    worker.complete(Thread.currentThread())
+                    try {
+                        check(release.await(10, TimeUnit.SECONDS))
+                    } catch (_: InterruptedException) {
+                        interrupted.countDown()
+                        // Even a cleanup that handles interruption and returns normally
+                        // must not reopen the maintenance gate after a timeout.
+                    }
                 }
             }
-            assertFalse(cleanup.isDone)
+            assertIs<TimeoutException>(failure.cause)
+            assertTrue(cleanup.isCompletedExceptionally)
+            assertTrue(interrupted.await(5, TimeUnit.SECONDS), "Cleanup worker was not interrupted")
+            val cleanupThread = worker.get(5, TimeUnit.SECONDS)
+            cleanupThread.join(5000)
+            assertFalse(cleanupThread.isAlive)
+            assertTrue(cleanup.isCompletedExceptionally)
+            val completionFailure = assertFailsWith<java.util.concurrent.ExecutionException> {
+                cleanup.get(5, TimeUnit.SECONDS)
+            }
+            assertSame(failure, completionFailure.cause)
         } finally {
             release.countDown()
         }
-        cleanup.get(5, TimeUnit.SECONDS)
-        assertFalse(cleanup.isCompletedExceptionally)
     }
 }

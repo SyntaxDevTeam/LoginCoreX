@@ -71,7 +71,7 @@ class PremiumMigrationService(
         }
 
     private fun audit(ticket: PremiumMigrationTicket) {
-        try {
+        val _ = runCatching {
             auditSink.record(
                 SecurityEvent(
                     clock.instant(),
@@ -83,8 +83,6 @@ class PremiumMigrationService(
                     "OFFLINE_PASSWORD_VERIFIED",
                 ),
             )
-        } catch (_: Throwable) {
-            // Audit recording is best-effort and must not change the operation outcome.
         }
     }
 

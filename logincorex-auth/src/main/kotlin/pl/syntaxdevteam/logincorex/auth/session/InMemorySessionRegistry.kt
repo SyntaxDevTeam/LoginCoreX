@@ -13,13 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 class InMemorySessionRegistry(
     private val observe: (AuthSession) -> Unit = {},
 ) : SessionRegistry {
-    private fun observed(session: AuthSession) {
-        try {
-            observe(session)
-        } catch (_: Throwable) {
-            // Observers must not interfere with session state changes.
-        }
-    }
+    private fun observed(session: AuthSession) { val _ = runCatching { observe(session) } }
     private val sessions = ConcurrentHashMap<ConnectionId, AtomicReference<AuthSession>>()
     private val activeAccounts = ConcurrentHashMap<AccountId, ConnectionId>()
     private val activeMinecraftIds = ConcurrentHashMap<UUID, ConnectionId>()

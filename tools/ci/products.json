@@ -1,0 +1,26 @@
+[
+  {
+    "id": "logincorex-paper",
+    "project": "logincorex",
+    "plugin": "LoginCoreX",
+    "platform": "paper",
+    "family": "server",
+    "gradle_project": ":logincorex-paper",
+    "jar_dir": "logincorex-paper/build/libs",
+    "archive_base": "LoginCoreX-Paper",
+    "artifact_base": "LoginCoreX-Paper",
+    "version_source": "logincorex-paper/src/main/kotlin/pl/syntaxdevteam/logincorex/paper/compatibility/VersionChecker.kt"
+  },
+  {
+    "id": "logincorex-velocity",
+    "project": "logincorex",
+    "plugin": "LoginCoreX",
+    "platform": "velocity",
+    "family": "proxy",
+    "gradle_project": ":logincorex-velocity",
+    "jar_dir": "logincorex-velocity/build/libs",
+    "archive_base": "LoginCoreX-Velocity",
+    "artifact_base": "LoginCoreX-Velocity",
+    "version_source": ""
+  }
+]

@@ -93,6 +93,7 @@ import pl.syntaxdevteam.logincorex.paper.isolation.PreAuthIsolationManager
 import pl.syntaxdevteam.logincorex.paper.isolation.SessionPreAuthAccess
 import pl.syntaxdevteam.logincorex.paper.lifecycle.RuntimeReadiness
 import pl.syntaxdevteam.logincorex.paper.lifecycle.RuntimeState
+import pl.syntaxdevteam.logincorex.paper.lifecycle.awaitRuntimeCleanup
 import pl.syntaxdevteam.logincorex.paper.listener.AuthenticationReadinessListener
 import pl.syntaxdevteam.logincorex.paper.migration.ExternalIdentityDataGuardProvider
 import pl.syntaxdevteam.logincorex.paper.migration.EssentialsXIdentityMigrationProvider
@@ -1332,27 +1333,29 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
         consentCommandGateway.delegate = null
         val retiring = runtime
         runtime = null
-        retiring?.markClosing()
-        Thread({
-            try {
-                var cleanupFailure: Throwable? = null
+        val stopFailure = runCatching { retiring?.markClosing() }.exceptionOrNull()
+        try {
+            awaitRuntimeCleanup(cleanup, Duration.ofSeconds(45)) {
+                var cleanupFailure = stopFailure
                 try {
                     check(bootstrapExecutor.shutdown(Duration.ofSeconds(5))) { "Bootstrap executor did not terminate" }
-                } catch (failure: Throwable) { cleanupFailure = failure }
+                } catch (failure: Throwable) {
+                    if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
+                }
                 try { retiring?.close() } catch (failure: Throwable) {
                     if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
                 }
                 try { coreUuidManager.close() } catch (failure: Throwable) {
                     if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
                 }
-                plugin.resetMessages()
+                try { plugin.resetMessages() } catch (failure: Throwable) {
+                    if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
+                }
                 cleanupFailure?.let { throw it }
-                cleanup.complete(null)
-            } catch (failure: Throwable) {
-                cleanup.completeExceptionally(failure)
-                logger.log(java.util.logging.Level.SEVERE, "LoginCoreX runtime cleanup failed", failure)
             }
-        }, "logincorex-runtime-cleanup").apply { isDaemon = true }.start()
+        } catch (failure: Throwable) {
+            logger.log(java.util.logging.Level.SEVERE, "LoginCoreX runtime cleanup failed", failure)
+        }
     }
 }
 

@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "pl.syntaxdevteam"
-version = "1.0.2-R0.1-SNAPSHOT"
+version = "1.0.1"
 description = "Protects Minecraft servers from unauthorized access and guards premium usernames against impersonation. Keep online-mode=true at the public entry point whenever possible. We do not support piracy."
 
 val targetJavaVersion = libs.versions.java.get().toInt()

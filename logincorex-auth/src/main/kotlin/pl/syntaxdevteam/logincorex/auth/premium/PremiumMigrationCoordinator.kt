@@ -291,7 +291,7 @@ class PremiumMigrationCoordinator(
         }
 
     private fun audit(ticket: PremiumMigrationTicket, type: SecurityEventType, reason: String) {
-        try {
+        val _ = runCatching {
             auditSink.record(
                 SecurityEvent(
                     clock.instant(),
@@ -303,8 +303,6 @@ class PremiumMigrationCoordinator(
                     reason.take(64),
                 ),
             )
-        } catch (_: Throwable) {
-            // Audit recording is best-effort and must not change the operation outcome.
         }
     }
 

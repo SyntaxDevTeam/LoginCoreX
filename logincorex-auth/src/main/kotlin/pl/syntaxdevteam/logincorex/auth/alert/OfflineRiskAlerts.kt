@@ -57,11 +57,7 @@ class OfflineRiskAlerts(
                 inFlight--
                 if (!closed && failure == null && isCurrent(session) &&
                     (alert.report?.accounts?.isNotEmpty() == true || vpnAlertsEnabled && alert.network?.suspicious == true)) {
-                    try {
-                        emit(alert)
-                    } catch (_: Throwable) {
-                        // Alert delivery is best-effort.
-                    }
+                    val _ = runCatching { emit(alert) }
                 }
             }
         }

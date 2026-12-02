@@ -119,7 +119,7 @@ class PremiumMigrationRecoveryService(
                         when (prepared) {
                             null -> error("Async authentication operation returned null: prepared")
                             is PremiumRecoveryPreparationResult.Prepared -> {
-                                runCatching {
+                                try {
                                     auditSink.record(
                                         SecurityEvent(
                                             clock.instant(),
@@ -131,6 +131,8 @@ class PremiumMigrationRecoveryService(
                                             "LEGACY_UUID_EVIDENCE_CONFIRMED",
                                         ),
                                     )
+                                } catch (_: Throwable) {
+                                    // Audit recording is best-effort and must not change the operation outcome.
                                 }
                                 PremiumRecoveryStartResult.Prepared(prepared.ticket, candidate.inspections)
                             }

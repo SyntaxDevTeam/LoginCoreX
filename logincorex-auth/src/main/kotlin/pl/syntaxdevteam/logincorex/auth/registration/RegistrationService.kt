@@ -130,11 +130,13 @@ class RegistrationService(
     }
 
     private fun audit(username: AccountUsername, sourceAddress: InetAddress, type: SecurityEventType, reason: String, accountId: AccountId? = null) {
-        runCatching {
+        try {
             auditSink?.record(SecurityEvent(
                 clock.instant(), accountId?.value, OfflineIdentity.minecraftUuid(username), username.value,
                 sourceAddress, type, reason,
             ))
+        } catch (_: Throwable) {
+            // Audit recording is best-effort and must not change the operation outcome.
         }
     }
 }

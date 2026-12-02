@@ -128,11 +128,13 @@ class LoginService(
         type: SecurityEventType,
         reason: String,
     ) {
-        runCatching {
+        try {
             auditSink.record(SecurityEvent(
                 clock.instant(), credentials?.account?.id?.value, credentials?.account?.minecraftUuid,
                 username.value, sourceAddress, type, reason,
             ))
+        } catch (_: Throwable) {
+            // Audit recording is best-effort and must not change the operation outcome.
         }
     }
 }

@@ -100,7 +100,11 @@ class PasswordChangeService(
     }
 
     private fun audit(accountId: AccountId, username: AccountUsername, address: InetAddress, type: SecurityEventType) {
-        runCatching { auditSink.record(SecurityEvent(clock.instant(), accountId.value, null, username.value, address, type, type.name)) }
+        try {
+            auditSink.record(SecurityEvent(clock.instant(), accountId.value, null, username.value, address, type, type.name))
+        } catch (_: Throwable) {
+            // Audit recording is best-effort and must not change the operation outcome.
+        }
     }
 
     private fun completed(result: PasswordChangeResult): CompletionStage<PasswordChangeResult> =

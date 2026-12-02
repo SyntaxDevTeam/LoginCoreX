@@ -20,11 +20,13 @@ class LogoutService(
             return LogoutResult.NOT_OFFLINE_ACCOUNT
         }
         sessions.disconnect(connectionId, session.sessionNonce) ?: return LogoutResult.NOT_ACTIVE
-        runCatching {
+        try {
             auditSink.record(SecurityEvent(
                 clock.instant(), accountId.value, session.minecraftUuid, session.username.value,
                 session.sourceAddress, SecurityEventType.SESSION_INVALIDATED, "PLAYER_LOGOUT",
             ))
+        } catch (_: Throwable) {
+            // Audit recording is best-effort and must not change the operation outcome.
         }
         return LogoutResult.LOGGED_OUT
     }

@@ -137,7 +137,7 @@ class VerifiedMojangAuthenticationService(
         type: SecurityEventType,
         reasonCode: String,
     ) {
-        runCatching {
+        try {
             auditSink.record(
                 SecurityEvent(
                     timestamp = clock.instant(),
@@ -149,6 +149,8 @@ class VerifiedMojangAuthenticationService(
                     reasonCode = reasonCode,
                 ),
             )
+        } catch (_: Throwable) {
+            // Audit recording is best-effort and must not change the operation outcome.
         }
     }
 }

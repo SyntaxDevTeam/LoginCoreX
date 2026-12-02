@@ -67,7 +67,13 @@ class AuthenticationFormCoordinator(
                 LoginResult.AccountLocked -> completed(AuthenticationFormResult.ACCOUNT_LOCKED)
                 LoginResult.RateLimited -> completed(AuthenticationFormResult.RATE_LIMITED)
             }
-        }.whenComplete { result, _ -> runCatching { completionObserver(context, result) } }
+        }.whenComplete { result, _ ->
+            try {
+                completionObserver(context, result)
+            } catch (_: Throwable) {
+                // Observers must not change the authentication outcome.
+            }
+        }
 
     override fun submitRegistration(context: AuthenticationFormContext, password: CharArray): CompletionStage<AuthenticationFormResult> =
         (if (context.verifiedMojang) {
@@ -84,7 +90,13 @@ class AuthenticationFormCoordinator(
                 RegistrationOutcome.IdentityConflict -> completed(AuthenticationFormResult.IDENTITY_CONFLICT)
                 RegistrationOutcome.RateLimited -> completed(AuthenticationFormResult.RATE_LIMITED)
             }
-        }.whenComplete { result, _ -> runCatching { completionObserver(context, result) } }
+        }.whenComplete { result, _ ->
+            try {
+                completionObserver(context, result)
+            } catch (_: Throwable) {
+                // Observers must not change the authentication outcome.
+            }
+        }
 
     private fun activate(context: AuthenticationFormContext, account: AuthAccount): CompletionStage<AuthenticationFormResult> =
         activationGuard.allows(account, context.sourceAddress).thenApply { allowed ->

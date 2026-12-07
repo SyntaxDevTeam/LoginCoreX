@@ -461,6 +461,11 @@ class MigrationAdminCommandController(
                 .withText("<ip>", match.groupValues[6])
                 .withText("<jail>", match.groupValues[7])
         }
+        FOUNDATIONX_COUNTS.matchEntire(code)?.let { match ->
+            return reason("FOUNDATIONX_COUNTS")
+                .withText("<database>", match.groupValues[1])
+                .withText("<files>", match.groupValues[2])
+        }
         if (code.startsWith("IDENTITY_MIGRATION_PROVIDER_REQUIRED_")) {
             return reason("IDENTITY_MIGRATION_PROVIDER_REQUIRED")
                 .withText("<plugin>", code.removePrefix("IDENTITY_MIGRATION_PROVIDER_REQUIRED_"))
@@ -550,6 +555,7 @@ class MigrationAdminCommandController(
             Regex("^HORSEMANAGERX_OWNER_(\\d+)_TRUST_(\\d+)_LISTING_(\\d+)_LOG_(\\d+)$")
         private val PUNISHERX_COUNTS =
             Regex("^PUNISHERX_ACTIVE_(\\d+)_HISTORY_(\\d+)_REPORTER_(\\d+)_SUSPECT_(\\d+)_BRIDGE_(\\d+)_IP_(\\d+)_JAIL_(\\d+)$")
+        private val FOUNDATIONX_COUNTS = Regex("^FOUNDATIONX_DB_(\\d+)_FILES_(\\d+)$")
         const val VIEW_PERMISSION = "logincorex.admin.migration.view"
         const val EXECUTE_PERMISSION = "logincorex.admin.migration.execute"
         const val RECOVER_PERMISSION = "logincorex.admin.migration.recover"

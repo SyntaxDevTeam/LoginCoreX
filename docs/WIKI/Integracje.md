@@ -73,6 +73,17 @@ Jeżeli HorseManagerX jest zainstalowany, ale jego bridge migracyjny nie jest do
 LoginCoreX blokuje finalizację zamiast pomijać dane.
 
 
+### FoundationX — migracja UUID
+
+Przy migracji UUID LoginCoreX korzysta z bridge FoundationX. Przenosi on w jednej transakcji
+bazy portfel, banki i członkostwa, historię transakcji, rezerwacje, dostawy, depozyty, wymiany,
+aukcje i ustawienia gracza, a z plików: domy, nick, listy ignorowanych, `/msgtoggle`,
+`/socialspy`, `/tptoggle` i dane `/whois`. Świeży portfel nowego UUID (z saldem startowym) jest
+usuwany, a inne dane pod nowym UUID blokują migrację. Rollback przenosi dane z powrotem.
+
+Jeżeli FoundationX jest aktywny, ale nie udostępnia bridge (starsza wersja), LoginCoreX
+blokuje finalizację UUID.
+
 ### PunisherX — migracja UUID
 
 Przy migracji UUID na oficjalnie zweryfikowaną tożsamość LoginCoreX korzysta z transakcyjnego bridge

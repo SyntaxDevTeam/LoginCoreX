@@ -103,6 +103,7 @@ import pl.syntaxdevteam.logincorex.paper.migration.PlotsXIdentityMigrationProvid
 import pl.syntaxdevteam.logincorex.paper.migration.PremiumMigrationDisconnectCoordinator
 import pl.syntaxdevteam.logincorex.paper.migration.PremiumMigrationStartupRecovery
 import pl.syntaxdevteam.logincorex.paper.migration.PunisherXIdentityMigrationProvider
+import pl.syntaxdevteam.logincorex.paper.migration.FoundationXIdentityMigrationProvider
 import pl.syntaxdevteam.logincorex.paper.migration.MigrationRecipeRegistry
 import pl.syntaxdevteam.logincorex.paper.migration.MigrationIgnorePolicy
 import pl.syntaxdevteam.logincorex.paper.migration.UniversalLocalIdentityMigrationProvider
@@ -599,6 +600,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
         val plotsXMigrationProvider = PlotsXIdentityMigrationProvider(server, migrationExecutor)
         val horseManagerXMigrationProvider = HorseManagerXIdentityMigrationProvider(server, migrationExecutor)
         val punisherXMigrationProvider = PunisherXIdentityMigrationProvider(server, migrationExecutor)
+        val foundationXMigrationProvider = FoundationXIdentityMigrationProvider(server, migrationExecutor)
         val luckPermsMigrationProvider = server.pluginManager.getPlugin("LuckPerms")
             ?.takeIf { it.isEnabled }
             ?.let {
@@ -622,6 +624,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                 plotsXMigrationProvider,
                 horseManagerXMigrationProvider,
                 punisherXMigrationProvider,
+                foundationXMigrationProvider,
                 luckPermsMigrationProvider,
                 essentialsXMigrationProvider,
             )
@@ -1004,6 +1007,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                     "logincorex:plotsx" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_plotsx"),
                     "logincorex:horsemanagerx" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_horsemanagerx"),
                     "logincorex:punisherx" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_punisherx"),
+                    "logincorex:foundationx" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_foundationx"),
                     "logincorex:luckperms" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_luckperms"),
                     "logincorex:essentialsx" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_essentialsx"),
                     "logincorex:external-identity-data-guard" to messages.stringMessageToComponentNoPrefix("migration_admin", "provider_external_guard"),
@@ -1023,6 +1027,11 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
                     "PUNISHERX_COUNTS" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_PUNISHERX_COUNTS"),
                     "PUNISHERX_MIGRATION_BRIDGE_UNAVAILABLE" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_PUNISHERX_MIGRATION_BRIDGE_UNAVAILABLE"),
                     "PUNISHERX_NOT_INSTALLED" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_PUNISHERX_NOT_INSTALLED"),
+                    "FOUNDATIONX_COUNTS" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_FOUNDATIONX_COUNTS"),
+                    "FOUNDATIONX_MIGRATION_BRIDGE_UNAVAILABLE" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_FOUNDATIONX_MIGRATION_BRIDGE_UNAVAILABLE"),
+                    "FOUNDATIONX_NOT_INSTALLED" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_FOUNDATIONX_NOT_INSTALLED"),
+                    "FOUNDATIONX_NO_DATA" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_FOUNDATIONX_NO_DATA"),
+                    "FOUNDATIONX_TARGET_HAS_DATABASE_DATA" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_FOUNDATIONX_TARGET_HAS_DATABASE_DATA"),
                     "LUCKPERMS_SOURCE_ABSENT" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_LUCKPERMS_SOURCE_ABSENT"),
                     "LUCKPERMS_NOT_INSTALLED" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_LUCKPERMS_NOT_INSTALLED"),
                     "LUCKPERMS_API_UNAVAILABLE" to messages.stringMessageToComponentNoPrefix("migration_admin", "reason_LUCKPERMS_API_UNAVAILABLE"),

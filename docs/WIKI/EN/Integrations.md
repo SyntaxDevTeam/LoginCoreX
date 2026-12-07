@@ -53,6 +53,10 @@ LuckPerms uses its public API independently of storage type. It copies persisten
 
 The built-in adapter uses HorseManagerX's migration service for horse ownership, trust relationships, active market offers and log actor entries. HorseManagerX maintains its journal and rollback and invalidates caches. If installed without an available migration bridge, finalization is blocked.
 
+## FoundationX UUID migration
+
+The FoundationX bridge moves, in one database transaction, the wallet, banks and memberships, transaction history, reservations, deliveries, escrow, trades, auctions and player settings, and from files: homes, nickname, ignore lists, `/msgtoggle`, `/socialspy`, `/tptoggle` and the `/whois` record. A fresh wallet of the new UUID (only the starting balance) is removed; any other data under the new UUID blocks the migration. Rollback moves the data back. An active FoundationX without the bridge (an older version) blocks identity finalization.
+
 ## PunisherX UUID migration
 
 The transactional bridge covers active punishments, punishment history, reports, bridge queue entries, encrypted player cache and jail cache. PunisherX maintains its own journal and backups. An active PunisherX installation without an available bridge blocks identity finalization instead of leaving punishment data behind.

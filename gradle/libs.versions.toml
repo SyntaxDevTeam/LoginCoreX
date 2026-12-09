@@ -1,4 +1,5 @@
 [versions]
+permission-catalog = "1.1.0"
 kotlin = "2.5.0"
 java = "25"
 syntaxcore = "1.5.0-R0.1-SNAPSHOT"
@@ -46,3 +47,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight-userdev" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-task" }
+permission-catalog = { id = "pl.syntaxdevteam.permission-catalog", version.ref = "permission-catalog" }

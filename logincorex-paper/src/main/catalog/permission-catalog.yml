@@ -1,0 +1,109 @@
+# Permission catalog metadata for the role generator on SyntaxDevTeam.pl.
+# Permissions, their `default` and English descriptions come from logincorex-paper paper-plugin.yml,
+# the one source of LoginCoreX permissions (Velocity has no permission descriptor; nodes only the proxy
+# checks are declared there too). This file adds categories, Polish descriptions and ready roles.
+# `./gradlew check` fails when the code of any module checks an undeclared logincorex.* node.
+# Format: https://github.com/SyntaxDevTeam/sdt-gradle-plugins (permission-catalog).
+
+categories:
+  - id: account
+    name: { pl: Konto gracza, en: Player account }
+  - id: admin
+    name: { pl: Administracja kont, en: Account administration }
+  - id: privacy
+    name: { pl: Dane wrażliwe w raportach, en: Sensitive data in reports }
+  - id: migration
+    name: { pl: Migracja kont premium, en: Premium account migration }
+  - id: craftconnect
+    name: { pl: CraftConnect, en: CraftConnect }
+
+# File names in the code, not permissions.
+ignoreSourceNodes: [logincorex.db, logincorex.yml]
+
+permissions:
+  logincorex.command.privacy:
+    category: account
+    pl: Pozwala wyświetlić, zaakceptować, odrzucić i wycofać zgodę na politykę prywatności.
+  logincorex.command.changepassword:
+    category: account
+    pl: Pozwala zalogowanemu graczowi zmienić hasło.
+  logincorex.command.logout:
+    category: account
+    pl: Pozwala zalogowanemu graczowi zakończyć sesję.
+  logincorex.admin.info:
+    category: admin
+    pl: Pozwala otworzyć administracyjny raport konta.
+  logincorex.admin.alts:
+    category: admin
+    pl: Pozwala przeglądać podejrzane powiązania kont (wspólna historia adresów).
+  logincorex.admin.alerts:
+    category: admin
+    pl: Otrzymuje ostrzeżenia o wielu kontach i VPN po zalogowaniu graczy.
+  logincorex.admin.session:
+    category: admin
+    pl: (Velocity) Pozwala użyć /logincorex session <nick> – raport sesji gracza na proxy, tylko do odczytu.
+  logincorex.admin.password:
+    category: admin
+    pl: Pozwala ustawić hasło konta w bezpiecznym oknie dialogowym.
+  logincorex.admin.reload:
+    category: admin
+    pl: Pozwala przeładować ustawienia, które wspierają przeładowanie w locie.
+  logincorex.admin.view-security:
+    category: privacy
+    pl: Pokazuje w raportach blokady, licznik nieudanych logowań i ostatnie zdarzenia bezpieczeństwa.
+  logincorex.admin.view-ip:
+    category: privacy
+    pl: Pokazuje adresy IP w raportach i ostrzeżeniach LoginCoreX.
+  logincorex.admin.view-geo:
+    category: privacy
+    pl: Pokazuje w raportach GeoIP, ASN, dostawcę sieci i ryzyko VPN/proxy/Tor.
+  logincorex.admin.migration.view:
+    category: migration
+    pl: Pozwala przeglądać zgłoszenia migracji premium i diagnostykę dostawców.
+  logincorex.admin.migration.execute:
+    category: migration
+    pl: Pozwala ponowić istniejące zgłoszenie migracji premium.
+  logincorex.admin.migration.recover:
+    category: migration
+    pl: Pozwala tworzyć migracje naprawcze (z dowodami) dla kont dotkniętych starszymi wersjami.
+  logincorex.craftconnect.pair:
+    category: craftconnect
+    pl: Pozwala sparować aplikację CraftConnect z kontem.
+  logincorex.craftconnect.status:
+    category: craftconnect
+    pl: Pozwala odczytać stan serwera w CraftConnect.
+  logincorex.craftconnect.stats:
+    category: craftconnect
+    pl: Pozwala odczytać statystyki serwera w CraftConnect.
+  logincorex.craftconnect.server-info:
+    category: craftconnect
+    pl: Pozwala odczytać informacje o serwerze w CraftConnect.
+  logincorex.craftconnect.branding:
+    category: craftconnect
+    pl: Pozwala odczytać wygląd (branding) serwera w CraftConnect.
+  logincorex.craftconnect.diagnostics:
+    category: craftconnect
+    pl: Pozwala odczytać diagnostykę LoginCoreX w CraftConnect.
+  logincorex.craftconnect.console.view:
+    category: craftconnect
+    pl: Pozwala podglądać konsolę serwera w CraftConnect.
+  logincorex.craftconnect.console.execute:
+    category: craftconnect
+    pl: Pozwala wykonywać komendy konsoli z CraftConnect.
+
+# The privacy nodes (view-ip, view-geo, view-security) are default false on purpose: no template
+# grants them, the server owner decides who sees personal data.
+templates:
+  - name: player
+    include: []
+    permissions: ["@defaults"]
+  - name: moderator
+    include: [player]
+    permissions: [logincorex.admin.info, logincorex.admin.alts, logincorex.admin.alerts, logincorex.admin.session]
+  - name: admin
+    include: [moderator]
+    permissions: [logincorex.admin.password, logincorex.admin.reload, logincorex.admin.migration.view,
+                  logincorex.admin.migration.execute, logincorex.admin.migration.recover,
+                  logincorex.craftconnect.pair, logincorex.craftconnect.status, logincorex.craftconnect.stats,
+                  logincorex.craftconnect.server-info, logincorex.craftconnect.branding, logincorex.craftconnect.diagnostics,
+                  logincorex.craftconnect.console.view]

@@ -63,3 +63,31 @@ permissions:
   logincorex.admin.view-geo:
     description: Reveals GeoIP, ASN, provider and network operator metadata and VPN/proxy/Tor risk inside administrative reports and alerts.
     default: false
+  logincorex.admin.session:
+    description: (Velocity) Allows /logincorex session <nick>, a read-only report of a player's proxy session.
+    default: op
+  # CraftConnect Enhanced Mode capabilities (CraftConnectCapability); checked on the player.
+  logincorex.craftconnect.pair:
+    description: Allows pairing the CraftConnect app with the account.
+    default: op
+  logincorex.craftconnect.status:
+    description: Allows reading the server status in CraftConnect.
+    default: op
+  logincorex.craftconnect.stats:
+    description: Allows reading server statistics in CraftConnect.
+    default: op
+  logincorex.craftconnect.console.view:
+    description: Allows viewing the server console in CraftConnect.
+    default: op
+  logincorex.craftconnect.console.execute:
+    description: Allows running console commands from CraftConnect.
+    default: op
+  logincorex.craftconnect.server-info:
+    description: Allows reading server information in CraftConnect.
+    default: op
+  logincorex.craftconnect.branding:
+    description: Allows reading the server branding in CraftConnect.
+    default: op
+  logincorex.craftconnect.diagnostics:
+    description: Allows reading LoginCoreX diagnostics in CraftConnect.
+    default: op

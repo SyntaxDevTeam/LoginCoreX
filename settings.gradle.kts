@@ -1,3 +1,10 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven("https://nexus.syntaxdevteam.pl/repository/maven-releases/")
+    }
+}
+
 rootProject.name = "LoginCoreX"
 
 include("logincorex-domain")

@@ -3,6 +3,17 @@ plugins {
     alias(libs.plugins.paperweight.userdev)
     alias(libs.plugins.shadow)
     alias(libs.plugins.run.paper)
+    alias(libs.plugins.permission.catalog)
+}
+
+// Permission catalog for the role generator on SyntaxDevTeam.pl. paper-plugin.yml is the one source of
+// permissions, including the ones only the Velocity module checks; every module's code is checked.
+permissionCatalog {
+    pluginName.set("LoginCoreX")
+    namespace.set("logincorex")
+    sources.from(rootProject.subprojects.map { it.file("src/main/kotlin") }.filter { it.isDirectory })
+    // roles.yml roles as logincorex.role.<role> (SyntaxCore RoleBundles); the templates are the default roles.yml
+    roleBundles.set(true)
 }
 
 repositories {

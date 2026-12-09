@@ -9,7 +9,8 @@
     "jar_dir": "logincorex-paper/build/libs",
     "archive_base": "LoginCoreX-Paper",
     "artifact_base": "LoginCoreX-Paper",
-    "version_source": "logincorex-paper/src/main/kotlin/pl/syntaxdevteam/logincorex/paper/compatibility/VersionChecker.kt"
+    "version_source": "logincorex-paper/src/main/kotlin/pl/syntaxdevteam/logincorex/paper/compatibility/VersionChecker.kt",
+    "permission_catalog": "logincorex-paper/build/catalog/permissions.json"
   },
   {
     "id": "logincorex-velocity",

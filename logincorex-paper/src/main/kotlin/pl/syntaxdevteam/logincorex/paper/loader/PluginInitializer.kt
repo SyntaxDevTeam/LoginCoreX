@@ -1084,6 +1084,7 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
             ) {
                 return@ReloadCommandGateway
             }
+            plugin.reloadRoles()
             migrationExecutor.submit {
                 val loaded = YamlConfiguration()
                 loaded.load(dataFolder.resolve("config.yml"))

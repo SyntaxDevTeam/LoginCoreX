@@ -12,6 +12,8 @@ permissionCatalog {
     pluginName.set("LoginCoreX")
     namespace.set("logincorex")
     sources.from(rootProject.subprojects.map { it.file("src/main/kotlin") }.filter { it.isDirectory })
+    // roles.yml roles as logincorex.role.<role> (SyntaxCore RoleBundles); the templates are the default roles.yml
+    roleBundles.set(true)
 }
 
 repositories {

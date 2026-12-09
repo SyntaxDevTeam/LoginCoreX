@@ -54,13 +54,24 @@ class LoginCoreXPaper : JavaPlugin() {
         initializer?.diagnosePremium(sender, username)
     }
 
+    /** roles.yml roles as logincorex.role.<role> (SyntaxCore role bundles); null while disabled. */
+    private var roleBundles: pl.syntaxdevteam.core.permission.RoleBundles? = null
+
+    /** /logincorex reload: reads roles.yml again. */
+    internal fun reloadRoles() {
+        roleBundles?.reload()
+    }
+
     override fun onEnable() {
         val current = PluginInitializer(this)
         initializer = current
         current.onEnable()
+        if (isEnabled) roleBundles = pl.syntaxdevteam.core.permission.RoleBundles(this, "logincorex").also { it.start() }
     }
 
     override fun onDisable() {
+        roleBundles?.close()
+        roleBundles = null
         initializer?.onDisable()
         initializer = null
     }

@@ -219,7 +219,7 @@ risk_alert:
   identity: '<gray>UUID:</gray> <white><uuid></white> <dark_gray>•</dark_gray> <gray>typ:</gray> <white><identity></white> <dark_gray>•</dark_gray> <gray>auth:</gray> <white><method></white>'
   ip: '<gray>IP:</gray> <white><ip></white>'
   accounts: '<gray>Powiązane konta (<count>):</gray> <yellow><accounts></yellow>'
-  network: '<gray>Reputacja IP:</gray> <yellow><signals></yellow><gray> • pewność <confidence> • ryzyko <risk></gray>'
+  network: '<gray>Reputacja IP:</gray> <yellow><signals></yellow><gray> • źródło <source> • pewność <confidence> • ryzyko <risk></gray>'
   geo: '<gray>GeoIP:</gray> <white><city>, <region>, <country> (<country_code>)</white><gray> • <continent> • <timezone></gray>'
   network_owner: '<gray>Sieć:</gray> <white><asn></white><gray> • <owner> • typ <network_type></gray>'
   operator: '<gray>Operator anonimizujący:</gray> <yellow><operator></yellow>'

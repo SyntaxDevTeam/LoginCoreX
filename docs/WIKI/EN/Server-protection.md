@@ -44,9 +44,24 @@ A shared address may mean one person, a household, carrier NAT or a VPN exit. A 
 
 Checks have concurrency, cooldown, cache and request budgets. Overload may skip checks. Paper API timeouts do not block login or the local account report, and these alerts do not impose bans or country blocks. See [Configuration](Configuration.md).
 
+### Where a result comes from
+
+Paper and Velocity check an address in this order and stop at the first answer:
+
+1. `exceptions.allow` (never VPN) and `exceptions.flag` (always VPN): single IPs or ranges such as `198.51.100.0/24`.
+2. The Tor and VPN lists, downloaded in the background. They also work while proxycheck.io is down.
+3. A remembered earlier result.
+4. proxycheck.io. An address missing from the lists is checked here, never assumed clean.
+
+Alerts name the source. List results have no country, ASN or risk level. In a customized language file, add `<source>` to `risk_alert.network` (Paper) or `risk.network_alert` (Velocity). Once a day and at shutdown the console shows how many answers each source gave, without addresses.
+
+Your server downloads the lists from check.torproject.org and GitHub ([SyntaxDevTeam VPN list](https://github.com/SyntaxDevTeam/vpn-ip-list)); no player data is sent there. Report false alarms and missing VPNs in that repository. A damaged list, or one that suddenly loses more than half its entries, is refused and the previous copy stays. Disable a list with `lists.tor.enabled` or `lists.vpn.enabled`.
+
+**Privacy:** `disk-cache: true` stores player IPs and results in `ip-cache.json`, without names or UUIDs. Entries are valid for at most 24 hours, but the file of a stopped server remains until its next start. Cover this in your privacy policy. `disk-cache: false`, or disabling `ip-intelligence`, deletes the file at startup.
+
 ## Proxy controls
 
-Velocity separately supports shared-history and VPN/proxy/Tor checks before the backend, with `ALERT`, `DENY` or `DISABLED` policies where applicable. Both integrations are disabled by default. Proxy alerts concern connection attempts, not proof that the password was accepted. Staff with locally assigned identities require backend staff proof. See [Velocity](Velocity.md).
+Velocity separately supports shared-history and VPN/proxy/Tor checks before the backend, with `ALERT`, `DENY` or `DISABLED` policies where applicable. Both integrations are disabled by default. Proxy alerts concern connection attempts, not proof that the password was accepted. With `risk.failure-strategy: FAIL_CLOSED` (the default), an address that could not be checked is denied, even when the action is `ALERT`; this includes an exhausted proxycheck.io quota. Use `FAIL_OPEN` to admit such players. Staff with locally assigned identities require backend staff proof. See [Velocity](Velocity.md).
 
 ## Repeated “Took too long to log in”
 

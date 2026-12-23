@@ -36,13 +36,14 @@ class VelocityRiskDisclosureTest {
         } as ProxyServer
         val risk = ProxyRiskResult(
             MultiAccountReport(listOf(RelatedOfflineAccount(AccountUsername.parse("LinkedAccount"), 1)), false),
-            IpIntelligence(vpn = true, proxy = false, tor = false, countryCode = "PL", asn = "AS123", city = "Warsaw"),
+            IpIntelligence(vpn = true, proxy = false, tor = false, countryCode = "PL", asn = "AS123", city = "Warsaw",
+                source = pl.syntaxdevteam.logincorex.integrations.network.IpSource.VPN_LIST),
             null, false,
         )
         fun deliver(): String {
             sent = null
             VelocityRiskAdmin(proxy, null, VelocityStaffProof(proxy, Any(), "s".repeat(32)), { true },
-                { Component.text(it + " <ip> <accounts> <signals> <city>") }, 0, false, true, true)
+                { Component.text(it + " <ip> <accounts> <signals> <source> <city>") }, 0, false, true, true)
                 .notify("Player", InetAddress.getByName("192.0.2.1"), risk, false)
             return requireNotNull(sent).toString()
         }
@@ -57,6 +58,6 @@ class VelocityRiskDisclosureTest {
         permissions += "logincorex.admin.alts"
         output = deliver()
         assertFalse(output.contains("192.0.2.1"))
-        for (secret in listOf("LinkedAccount", "VPN", "Warsaw")) assertContains(output, secret)
+        for (secret in listOf("LinkedAccount", "VPN", "lista VPN", "Warsaw")) assertContains(output, secret)
     }
 }

@@ -178,6 +178,7 @@ class VelocityRiskAdmin(
             if (revealGeo && signals.isNotEmpty()) {
                 message = message.line(text("network_alert")
                     .fill("signals", signals.joinToString(", "))
+                    .fill("source", network.source.label)
                     .fill("confidence", network.confidence?.let { "${it}%" } ?: "brak danych")
                     .fill("risk", network.riskScore?.let { "${it}%" } ?: "brak danych"))
             }

@@ -45,6 +45,15 @@ class VelocityRiskChecksTest {
             assertEquals(if(closed) RiskDenial.UNAVAILABLE else null,result.denial)
         }
     }
+    @Test fun `address detected by a local list is not reported as unavailable`() {
+        val listed = IpIntelligence(null,null,true,null,null,source = IpSource.TOR_LIST)
+        for (action in listOf(RiskAction.ALERT,RiskAction.DENY)) {
+            val checks = VelocityRiskChecks(null,IpIntelligenceLookup { CompletableFuture.completedFuture(listed) },RiskAction.DISABLED,action,true)
+            val result = checks.assess(address,name,false).toCompletableFuture().get()
+            assertFalse(result.unavailable)
+            assertEquals(if(action == RiskAction.DENY) RiskDenial.VPN else null,result.denial)
+        }
+    }
     @Test fun `geo alone is not a block and disabled providers do no work`() {
         val checks = VelocityRiskChecks(null,IpIntelligenceLookup { CompletableFuture.completedFuture(IpIntelligence(false,false,false,"RU","AS1")) },RiskAction.DENY,RiskAction.DENY,true)
         assertNull(checks.assess(address,name,true).toCompletableFuture().get().denial)

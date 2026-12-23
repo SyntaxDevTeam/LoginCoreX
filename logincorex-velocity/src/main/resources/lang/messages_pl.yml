@@ -21,7 +21,7 @@ risk:
   connection_alert: "<yellow><b>POŁĄCZENIE WYMAGA WERYFIKACJI</b></yellow><newline><dark_gray>│</dark_gray> <gray>Gracz:</gray> <white><username></white>"
   ip_alert: "<dark_gray>│</dark_gray> <gray>Adres IP:</gray> <white><ip></white>"
   account_alert: "<dark_gray>│</dark_gray> <gray>Powiązane konta (<count>):</gray><newline><dark_gray>│</dark_gray> <yellow><accounts></yellow>"
-  network_alert: "<dark_gray>│</dark_gray> <gray>Sygnały sieciowe:</gray> <yellow><signals></yellow><newline><dark_gray>│</dark_gray> <gray>Pewność:</gray> <white><confidence></white> <dark_gray>•</dark_gray> <gray>Ryzyko:</gray> <white><risk></white>"
+  network_alert: "<dark_gray>│</dark_gray> <gray>Sygnały sieciowe:</gray> <yellow><signals></yellow> <gray>(<source>)</gray><newline><dark_gray>│</dark_gray> <gray>Pewność:</gray> <white><confidence></white> <dark_gray>•</dark_gray> <gray>Ryzyko:</gray> <white><risk></white>"
   geo_alert: "<dark_gray>│</dark_gray> <gray>GeoIP:</gray> <white><city>, <region>, <country> (<country_code>)</white><newline><dark_gray>│</dark_gray> <gray>Kontynent / strefa:</gray> <white><continent> • <timezone></white>"
   network_owner_alert: "<dark_gray>│</dark_gray> <gray>Sieć:</gray> <white><asn></white> <dark_gray>•</dark_gray> <white><network_type></white><newline><dark_gray>│</dark_gray> <gray>Właściciel:</gray> <white><owner></white>"
   operator_alert: "<dark_gray>│</dark_gray> <gray>Operator anonimizujący:</gray> <yellow><operator></yellow>"

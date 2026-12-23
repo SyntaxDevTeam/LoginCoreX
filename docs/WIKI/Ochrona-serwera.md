@@ -85,6 +85,28 @@ multi-kont i VPN pozostają poszlakami, a nie dowodem tożsamości.
 
 Po zmianie configu wykonaj pełny restart. Jeśli alerty nie docierają, sprawdź uprawnienia odbiorcy, klucz API i limit żądań u dostawcy.
 
+### Skąd bierze się wynik
+
+Paper i Velocity sprawdzają adres w tej kolejności i kończą na pierwszej odpowiedzi:
+
+1. `exceptions.allow` (nigdy VPN) i `exceptions.flag` (zawsze VPN): pojedyncze IP lub zakresy, np. `198.51.100.0/24`.
+2. Lista Tor i lista VPN, pobierane w tle. Działają także podczas awarii proxycheck.io.
+3. Zapamiętany wcześniejszy wynik.
+4. proxycheck.io. Adres spoza list nie jest uznawany za czysty, tylko sprawdzany tutaj.
+
+Alert podaje źródło wykrycia. Wynik z listy nie zawiera kraju, ASN ani poziomu ryzyka. We własnym
+pliku językowym dodaj `<source>` do `risk_alert.network` (Paper) lub `risk.network_alert` (Velocity).
+Raz na dobę i przy wyłączaniu konsola pokazuje liczbę odpowiedzi z każdego źródła, bez adresów.
+
+Listy pobiera Twój serwer z check.torproject.org i GitHuba ([lista VPN SyntaxDevTeam](https://github.com/SyntaxDevTeam/vpn-ip-list)); dane graczy nie są tam
+wysyłane. Tam też zgłosisz fałszywy alarm lub brakujący VPN.
+Uszkodzona lub nagle o połowę krótsza lista jest odrzucana i działa poprzednia. Listę wyłączysz
+przez `lists.tor.enabled` lub `lists.vpn.enabled`.
+
+**Prywatność:** `disk-cache: true` zapisuje IP graczy i wyniki w `ip-cache.json`, bez nicków i UUID.
+Wpis jest ważny najwyżej 24 h, ale plik wyłączonego serwera pozostaje do następnego startu.
+Uwzględnij to w polityce prywatności. `disk-cache: false` albo wyłączenie `ip-intelligence` usuwa plik przy starcie.
+
 ## VPN i multi-konta na proxy
 
 Velocity ma własne ustawienia w `logincorex.yml`: `storage.enabled` włącza odczyt
@@ -92,6 +114,9 @@ wspólnej bazy Paper, `multi-account.action` wybiera `ALERT`, `DENY` lub `DISABL
 `ip-intelligence.enabled` włącza VPN/proxy/Tor (domyślna akcja `DENY`);
 `show-geo` dodaje kraj i ASN. Kontrole odrzucają połączenie przed serwerem gry.
 Obie integracje są domyślnie wyłączone; brak wspólnej historii nie wykryje zmiany IP.
+Przy `risk.failure-strategy: FAIL_CLOSED` (domyślnie) adres, którego nie udało się sprawdzić,
+jest odrzucany, nawet gdy akcja to `ALERT`. Dotyczy to też wyczerpanego limitu proxycheck.io.
+Aby wpuszczać takich graczy, ustaw `FAIL_OPEN`.
 
 `alerts.enabled`, `alerts.console` i `alerts.cooldown-seconds` sterują powiadomieniami
 proxy. Alert dotyczy próby wejścia pod nickiem, nie potwierdzonego logowania hasłem.

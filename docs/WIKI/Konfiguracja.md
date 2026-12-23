@@ -178,23 +178,41 @@ ip-intelligence:
   maximum-cache-size: 10000
   maximum-concurrent: 2
   requests-per-minute: 30
+  clean-cache-ttl-seconds: 86400
+  disk-cache: true
+  exceptions:
+    allow: []
+    flag: []
+  lists:
+    tor:
+      enabled: true
+      url: "https://check.torproject.org/torbulkexitlist"
+    vpn:
+      enabled: true
+      ipv4-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv4.txt"
+      ipv6-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv6.txt"
 ```
 
 Wklej brakujące sekcje do istniejącego configu, bez duplikowania kluczy. Włączenie
 `ip-intelligence` wysyła publiczne IP do proxycheck.io. Klucz z
 `LOGINCOREX_PROXYCHECK_API_KEY` ma pierwszeństwo nad YAML. Sprawdzenia obejmują tylko
-udane uwierzytelnienia hasłem; alerty są informacyjne. Obie opcje `enabled` są
+udane uwierzytelnienia hasłem; alerty są informacyjne. Działanie list, wyjątków i cache opisuje
+[Ochrona serwera](Ochrona-serwera.md). Obie opcje `enabled` są
 niezależne: aby wyłączyć wszystkie sprawdzenia, ustaw obie na `false`.
 
 `show-geo` dodaje kraj i ASN do alertów, nie raportuje wszystkich wejść. `notify-on-vpn`
 steruje osobnym alarmem VPN/proxy/Tor. Wspólne ustawienia cooldownu, limitu zadań i
 konsoli z `multi-account.alerts` obejmują też alerty sieciowe.
 
-TTL cache wyniku wynosi 3600 s; TTL błędu i globalna przerwa po błędzie 60 s.
+Wykryty VPN/proxy/Tor jest pamiętany przez `cache-ttl-seconds` (3600 s), a czysty wynik przez
+`clean-cache-ttl-seconds` (domyślnie i najwyżej 86400 s); adres, którego sprawdzenie się nie udało,
+nie jest ponawiany przez 60 s (`failure-ttl-seconds`). Wszystkie sprawdzenia wstrzymują się na
+ten sam czas po trzech błędach z rzędu albo od razu, gdy proxycheck.io odmówi (wyczerpany
+limit dzienny lub zablokowany dostęp); odmowa trafia do logów konsoli.
 Przekroczenie budżetu/minutę lub równoległości pomija sprawdzenie bez blokowania auth.
 Limity stanu: 1–100000, równoległość: 1–32, żądania/minutę: 1–1000,
-timeout: 100–10000 ms; cooldown i TTL muszą być dodatnie. Restart czyści pamięciowy
-cache i limity, ale nie zmienia dziennego limitu planu dostawcy.
+timeout: 100–10000 ms; cooldown i TTL muszą być dodatnie. Restart zeruje limity,
+a cache tylko przy `disk-cache: false`, ale nie zmienia dziennego limitu planu dostawcy.
 
 ## VPN i multi-konta na proxy
 

@@ -25,6 +25,9 @@ import java.util.concurrent.Flow
 
 internal fun interface IpRequest { fun request(address: InetAddress): IpIntelligence? }
 
+/** The provider refused to answer: its quota is exhausted or it blocked this server. */
+internal class IpLookupDeniedException : Exception("IP lookup denied by provider")
+
 class ProxycheckIpLookup internal constructor(
     private val executor: BoundedTaskExecutor,
     private val request: IpRequest,
@@ -35,18 +38,28 @@ class ProxycheckIpLookup internal constructor(
     private val failureTtl: Duration,
     private val clock: Clock = Clock.systemUTC(),
     private val closeTransport: () -> Unit = {},
+    private val onDenied: () -> Unit = {},
+    private val cleanTtl: Duration = ttl,
+    restored: Map<String, CachedIp> = emptyMap(),
 ) : IpIntelligenceLookup, AutoCloseable {
     private data class Entry(val result: IpIntelligence?, val expires: Instant)
-    private val cache = LinkedHashMap<String, Entry>()
+    private val cache = LinkedHashMap<String, Entry>().apply {
+        restored.forEach { (address, cached) -> put(address, Entry(cached.result, cached.expires)) }
+    }
+    /** Changes whenever a new answer is stored. */
+    @Volatile internal var revision = 0
+        private set
     private val pending = mutableMapOf<String, CompletableFuture<IpIntelligence?>>()
     private var minuteStart = clock.instant()
     private var requests = 0
     private var backoffUntil = Instant.MIN
+    private var consecutiveFailures = 0
+    private var denied = false
     private var closed = false
 
     init {
         require(maximumSize in 1..100_000 && maximumConcurrent in 1..32 && requestsPerMinute in 1..1000)
-        require(ttl > Duration.ZERO && failureTtl > Duration.ZERO)
+        require(ttl > Duration.ZERO && failureTtl > Duration.ZERO && cleanTtl > Duration.ZERO)
     }
 
     @Synchronized
@@ -65,18 +78,48 @@ class ProxycheckIpLookup internal constructor(
         pending[key] = result
         requests++
         executor.submit { request.request(address) }.whenComplete { value, failure ->
-            synchronized(this) {
+            var reportDenial = false
+            val answer = synchronized(this) {
                 pending.remove(key)
                 val resolved = if (failure == null) value else null
                 if (!closed) {
                     if (cache.size >= maximumSize) cache.remove(cache.keys.first())
-                    cache[key] = Entry(resolved, clock.instant().plus(if (resolved == null) failureTtl else ttl))
-                    if (resolved == null) backoffUntil = clock.instant().plus(failureTtl)
+                    cache[key] = Entry(resolved, clock.instant().plus(if (resolved == null) failureTtl else if (resolved.clean) cleanTtl else ttl))
+                    if (resolved != null) revision++
+                    reportDenial = recordOutcome(resolved != null, failure is IpLookupDeniedException)
                 }
-                result.complete(if (closed) null else resolved)
+                if (closed) null else resolved
             }
+            if (reportDenial) { val _ = runCatching(onDenied) }
+            result.complete(answer)
         }
         return result.copy()
+    }
+
+    /** One failed address must not stop checks for everyone; an outage or a denial does. Returns true for a new denial. */
+    private fun recordOutcome(answered: Boolean, refused: Boolean): Boolean {
+        if (answered) {
+            consecutiveFailures = 0
+            denied = false
+            return false
+        }
+        consecutiveFailures++
+        if (refused || consecutiveFailures >= OUTAGE_FAILURES) backoffUntil = clock.instant().plus(failureTtl)
+        val newDenial = refused && !denied
+        if (refused) denied = true
+        return newDenial
+    }
+
+    @Synchronized
+    internal fun isCached(address: InetAddress): Boolean = cache[address.hostAddress]?.let { clock.instant() < it.expires } == true
+
+    /** Unexpired answers; failures are left out. */
+    @Synchronized
+    internal fun snapshot(): Map<String, CachedIp> {
+        val now = clock.instant()
+        return cache.entries.mapNotNull { (address, entry) ->
+            entry.result?.takeIf { now < entry.expires }?.let { address to CachedIp(it, entry.expires) }
+        }.toMap()
     }
 
     @Synchronized
@@ -94,8 +137,14 @@ class ProxycheckIpLookup internal constructor(
     }
 
     companion object {
-        fun create(apiKey: String, timeout: Duration, ttl: Duration, failureTtl: Duration,
-                   maximumSize: Int, maximumConcurrent: Int, requestsPerMinute: Int): ProxycheckIpLookup {
+        private const val OUTAGE_FAILURES = 3
+        private val DENIED_STATUSES = setOf(401, 403, 429)
+        const val DENIED_WARNING = "proxycheck.io refused an IP lookup: the daily query quota is exhausted or access is blocked. " +
+            "New addresses stay unchecked until it answers again. Check ip-intelligence.api-key and your proxycheck.io plan."
+
+        internal fun create(apiKey: String, timeout: Duration, ttl: Duration, failureTtl: Duration,
+                   maximumSize: Int, maximumConcurrent: Int, requestsPerMinute: Int,
+                   onDenied: () -> Unit, cleanTtl: Duration, restored: Map<String, CachedIp>): ProxycheckIpLookup {
             require(timeout >= Duration.ofMillis(100) && timeout <= Duration.ofSeconds(10))
             require(maximumSize in 1..100_000 && maximumConcurrent in 1..32 && requestsPerMinute in 1..1000)
             require(ttl > Duration.ZERO && failureTtl > Duration.ZERO)
@@ -107,14 +156,18 @@ class ProxycheckIpLookup internal constructor(
                 val ip = URLEncoder.encode(address.hostAddress, StandardCharsets.UTF_8)
                 val uri = URI.create("https://proxycheck.io/v3/$ip?ver=24-June-2026&tag=0&p=0&key=$encodedKey")
                 requestHttp(client, address.hostAddress, uri, timeout)
-            }, maximumSize, maximumConcurrent, requestsPerMinute, ttl, failureTtl, closeTransport = { client.shutdownNow() })
+            }, maximumSize, maximumConcurrent, requestsPerMinute, ttl, failureTtl, closeTransport = { client.shutdownNow() },
+                onDenied = onDenied, cleanTtl = cleanTtl, restored = restored)
         }
 
         internal fun requestHttp(client: HttpClient, address: String, uri: URI, timeout: Duration): IpIntelligence? {
             val request = HttpRequest.newBuilder(uri).timeout(timeout).header("Accept", "application/json").GET().build()
             return try {
                 val response = client.send(request) { LimitedBodySubscriber(65_536) }
+                if (response.statusCode() in DENIED_STATUSES) throw IpLookupDeniedException()
                 if (response.statusCode() == 200) parse(response.body().toString(StandardCharsets.UTF_8), address) else null
+            } catch (denial: IpLookupDeniedException) {
+                throw denial
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 null
@@ -126,6 +179,7 @@ class ProxycheckIpLookup internal constructor(
             val root = JsonParser.parseReader(reader).asJsonObject
             if (reader.peek() != JsonToken.END_DOCUMENT) return null
             val status = root["status"]?.asString
+            if (status == "denied") throw IpLookupDeniedException()
             if (status != "ok" && status != "warning") return null
             val entry = root.getAsJsonObject(address) ?: return null
             val detections = entry.getAsJsonObject("detections") ?: return null
@@ -167,7 +221,7 @@ class ProxycheckIpLookup internal constructor(
                 confidence = detections.percent("confidence", "confidence_score"),
                 riskScore = detections.percent("risk", "risk_score"),
             )
-        }.getOrNull()
+        }.getOrElse { if (it is IpLookupDeniedException) throw it else null }
 
         internal fun isPublicAddress(address: InetAddress): Boolean {
             if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||

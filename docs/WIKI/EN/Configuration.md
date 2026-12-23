@@ -168,13 +168,26 @@ ip-intelligence:
   maximum-cache-size: 10000
   maximum-concurrent: 2
   requests-per-minute: 30
+  clean-cache-ttl-seconds: 86400
+  disk-cache: true
+  exceptions:
+    allow: []
+    flag: []
+  lists:
+    tor:
+      enabled: true
+      url: "https://check.torproject.org/torbulkexitlist"
+    vpn:
+      enabled: true
+      ipv4-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv4.txt"
+      ipv6-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv6.txt"
 ```
 
 Enabling IP intelligence sends public IP addresses to proxycheck.io. `LOGINCOREX_PROXYCHECK_API_KEY` overrides YAML. Paper checks run after successful password authentication and produce informational alerts. The two `enabled` switches are independent; disable both to turn off both kinds of checks.
 
 `show-geo` adds country and ASN to suspicious alerts rather than reporting every connection. `notify-on-vpn` controls separate VPN/proxy/Tor alerts. Multi-account cooldown, concurrency and console settings also cover network alerts.
 
-Successful-result TTL is 3600 s; error TTL and global error backoff are 60 s. Exceeding request or concurrency budgets skips checks without blocking authentication. Limits: state 1–100000, concurrency 1–32, requests/minute 1–1000, timeout 100–10000 ms; cooldowns and TTLs must be positive. Restart clears in-memory cache and budgets, but not the provider's daily quota.
+Detected VPN/proxy/Tor results are kept for `cache-ttl-seconds` (3600 s) and clean results for `clean-cache-ttl-seconds` (86400 s, also the maximum); a failed address is not retried for 60 s (`failure-ttl-seconds`). All lookups pause for the same time after three consecutive failures, or immediately when proxycheck.io refuses (daily quota exhausted or access blocked); a refusal is logged to the console. Exceeding request or concurrency budgets skips checks without blocking authentication. Limits: state 1–100000, concurrency 1–32, requests/minute 1–1000, timeout 100–10000 ms; cooldowns and TTLs must be positive. Restart clears budgets, and the cache only with `disk-cache: false`, but not the provider's daily quota.
 
 Proxy risk controls are configured separately in [Velocity](Velocity.md). They can deny admission; Paper alerts do not.
 

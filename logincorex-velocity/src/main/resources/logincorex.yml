@@ -51,13 +51,36 @@ ip-intelligence:
   show-geo: true
   timeout-millis: 2000
   cache-ttl-seconds: 3600
+  # How long a failed address is not retried. Also pauses all lookups after 3 failures in a row,
+  # or at once when the provider refuses (daily quota exhausted, access blocked; logged to console).
   failure-ttl-seconds: 60
   maximum-cache-size: 10000
   maximum-concurrent: 2
   requests-per-minute: 30
+  # Answers with no VPN, proxy or Tor are reused for this long (max 86400). Detections use cache-ttl-seconds.
+  clean-cache-ttl-seconds: 86400
+  # Keeps answers in ip-cache.json across restarts: player IPs without names or UUIDs, valid for at most 24 h.
+  # Mention it in your privacy policy. false deletes the file.
+  disk-cache: true
+  # Single addresses or CIDR ranges, IPv4 and IPv6. allow is never treated as VPN and wins over flag;
+  # flag is always treated as VPN. ip-intelligence.action decides what happens then.
+  exceptions:
+    allow: [] # e.g. ["203.0.113.7", "198.51.100.0/24"]
+    flag: []
+  # Public lists downloaded in the background over HTTPS; no player data is sent. A listed address is
+  # detected without proxycheck.io, even during its outage. Addresses not listed still go to proxycheck.io.
+  lists:
+    tor: # hourly
+      enabled: true
+      url: "https://check.torproject.org/torbulkexitlist"
+    vpn: # daily, https://github.com/SyntaxDevTeam/vpn-ip-list
+      enabled: true
+      ipv4-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv4.txt"
+      ipv6-url: "https://raw.githubusercontent.com/SyntaxDevTeam/vpn-ip-list/data/vpn-ipv6.txt"
 
 risk:
   # FAIL_CLOSED denies if an enabled lookup is unknown, unavailable or at capacity/quota.
+  # This also applies when ip-intelligence.action is ALERT.
   # FAIL_OPEN permits that connection without treating unknown as a clean result.
   failure-strategy: FAIL_CLOSED
   maximum-concurrent: 16

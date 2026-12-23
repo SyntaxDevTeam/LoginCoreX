@@ -10,7 +10,7 @@ import kotlin.test.*
 
 class ProxycheckHttpTest {
     @Test
-    fun `HTTP timeout quota errors and oversized bodies return unknown without redirects`() {
+    fun `HTTP timeouts and oversized bodies return unknown without redirects while refusals are denials`() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val workers = Executors.newCachedThreadPool()
         server.executor = workers
@@ -20,7 +20,9 @@ class ProxycheckHttpTest {
             exchange.sendResponseHeaders(200, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
-        server.createContext("/quota") { exchange -> exchange.sendResponseHeaders(429, -1); exchange.close() }
+        for (status in listOf(401, 403, 429, 500)) {
+            server.createContext("/status$status") { exchange -> exchange.sendResponseHeaders(status, -1); exchange.close() }
+        }
         server.createContext("/oversized") { exchange ->
             val bytes = ByteArray(70_000) { 32 }
             exchange.sendResponseHeaders(200, bytes.size.toLong())
@@ -43,7 +45,8 @@ class ProxycheckHttpTest {
                     client, "8.8.8.8", URI.create("http://127.0.0.1:${server.address.port}/$path"), timeout,
                 )
                 assertEquals(true, request("ok")!!.vpn)
-                assertNull(request("quota"))
+                for (status in listOf(401, 403, 429)) assertFailsWith<IpLookupDeniedException> { request("status$status") }
+                assertNull(request("status500"))
                 assertNull(request("oversized"))
                 assertNull(request("redirect"))
                 assertNull(request("slow", Duration.ofMillis(100)))

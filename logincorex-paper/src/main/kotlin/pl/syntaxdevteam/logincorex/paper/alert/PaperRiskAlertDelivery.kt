@@ -65,6 +65,7 @@ class PaperRiskAlertDelivery(
             if (revealGeo && signals.isNotEmpty()) {
                 message = message.line(text.network
                     .withText("<signals>", signals.joinToString(", "))
+                    .withText("<source>", network.source.label)
                     .withText("<confidence>", network.confidence?.let { "${it}%" } ?: "brak danych")
                     .withText("<risk>", network.riskScore?.let { "${it}%" } ?: "brak danych"))
             }

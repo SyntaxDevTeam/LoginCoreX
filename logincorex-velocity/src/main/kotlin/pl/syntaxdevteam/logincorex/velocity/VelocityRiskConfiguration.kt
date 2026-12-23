@@ -1,5 +1,8 @@
 package pl.syntaxdevteam.logincorex.velocity
 
+import pl.syntaxdevteam.logincorex.integrations.network.IpDetectionSettings
+import java.time.Duration
+
 /** Defaults also apply when upgrading an existing logincorex.yml. */
 data class VelocityRiskConfiguration(
     val storageEnabled: Boolean = false,
@@ -23,6 +26,7 @@ data class VelocityRiskConfiguration(
     val requestsPerMinute: Int = 30,
     val showGeo: Boolean = true,
     val alertsEnabled: Boolean = true,
+    val detection: IpDetectionSettings = IpDetectionSettings(),
 ) {
     init {
         require(networkTimeoutMillis in 100..10000 && cacheTtlSeconds in 1..86400 && failureTtlSeconds in 1..3600)
@@ -37,6 +41,8 @@ data class VelocityRiskConfiguration(
             fun string(path: String, default: String) = value(path)?.let { require(it is String) { "$path must be text" }; it } ?: default
             fun bool(path: String, default: Boolean) = value(path)?.let { require(it is Boolean) { "$path must be boolean" }; it } ?: default
             fun number(path: String, default: Long) = value(path)?.let { require(it is Number) { "$path must be numeric" }; it.toLong() } ?: default
+            fun texts(path: String): List<String> = value(path)?.let { require(it is List<*>) { "$path must be a list" }; it.map(Any?::toString) } ?: emptyList()
+            val local = IpDetectionSettings()
             val concurrent = number("risk.maximum-concurrent", 16)
             require(concurrent in 1..128)
             val failure = string("risk.failure-strategy", "FAIL_CLOSED")
@@ -56,6 +62,14 @@ data class VelocityRiskConfiguration(
                 number("ip-intelligence.failure-ttl-seconds", 60), bounded("ip-intelligence.maximum-cache-size",10000,100000),
                 bounded("ip-intelligence.maximum-concurrent",2,32), bounded("ip-intelligence.requests-per-minute",30,1000),
                 bool("ip-intelligence.show-geo", true), bool("alerts.enabled", true),
+                IpDetectionSettings(
+                    Duration.ofSeconds(number("ip-intelligence.clean-cache-ttl-seconds", local.cleanTtl.seconds)),
+                    bool("ip-intelligence.disk-cache", local.diskCache),
+                    texts("ip-intelligence.exceptions.allow"), texts("ip-intelligence.exceptions.flag"),
+                    bool("ip-intelligence.lists.tor.enabled", local.torEnabled), string("ip-intelligence.lists.tor.url", local.torUrl),
+                    bool("ip-intelligence.lists.vpn.enabled", local.vpnEnabled),
+                    string("ip-intelligence.lists.vpn.ipv4-url", local.vpnIpv4Url), string("ip-intelligence.lists.vpn.ipv6-url", local.vpnIpv6Url),
+                ),
             )
         }
     }

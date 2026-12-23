@@ -83,6 +83,7 @@ class PaperRiskAlertDeliveryTest {
                 operatorName = "Example VPN",
                 confidence = 90,
                 riskScore = 70,
+                source = pl.syntaxdevteam.logincorex.integrations.network.IpSource.VPN_LIST,
             ),
         )
 
@@ -112,7 +113,7 @@ class PaperRiskAlertDeliveryTest {
                 Component.text("IDENTITY"),
                 Component.text("IP=<ip>"),
                 Component.text("ACCOUNTS=<accounts>"),
-                Component.text("RISK=<signals>"),
+                Component.text("RISK=<signals> SOURCE=<source>"),
                 Component.text("GEO=<city>"),
                 Component.text("OWNER=<asn>"),
                 Component.text("OP=<operator>"),
@@ -146,6 +147,7 @@ class PaperRiskAlertDeliveryTest {
         rendered = deliverText()
         assertFalse(rendered.contains("IP="))
         assertContains(rendered, "RISK=")
+        assertContains(rendered, "lista VPN")
         assertContains(rendered, "GEO=")
         assertContains(rendered, "OWNER=")
         assertContains(rendered, "OP=")

@@ -14,6 +14,7 @@ import pl.syntaxdevteam.message.SyntaxMessages
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import pl.syntaxdevteam.logincorex.integrations.network.LayeredIpLookup
 import pl.syntaxdevteam.logincorex.integrations.network.ProxycheckIpLookup
 import pl.syntaxdevteam.logincorex.storage.jdbc.JdbcAccountStorage
 import java.util.concurrent.atomic.AtomicBoolean
@@ -34,7 +35,7 @@ class PluginInitializer(
     }
     private var storageExecutor: BoundedTaskExecutor? = null
     private var storage: JdbcAccountStorage? = null
-    private var network: ProxycheckIpLookup? = null
+    private var network: LayeredIpLookup? = null
     private var clientChannel: VelocityClientAuthenticationChannel? = null
     private var staffProof: VelocityStaffProof? = null
     private var admin: VelocityRiskAdmin? = null
@@ -97,10 +98,18 @@ class PluginInitializer(
                 .also { clientChannel = it }
             proxy.eventManager.register(plugin.owner, clientNotifications)
             phase(VelocityReadinessGuard.Phase.IP_LOOKUP)
-            val ip = if (risk.networkEnabled && risk.networkAction != RiskAction.DISABLED) ProxycheckIpLookup.create(
+            val ip = if (risk.networkEnabled && risk.networkAction != RiskAction.DISABLED) LayeredIpLookup.create(
                 risk.apiKey, Duration.ofMillis(risk.networkTimeoutMillis), Duration.ofSeconds(risk.cacheTtlSeconds),
                 Duration.ofSeconds(risk.failureTtlSeconds), risk.maximumCacheSize, risk.networkConcurrent, risk.requestsPerMinute,
-            ).also { network = it } else null
+                risk.detection, dataDirectory, logger::info, logger::warn,
+                onDenied = {
+                    logger.warn(ProxycheckIpLookup.DENIED_WARNING)
+                    if (risk.failClosed) logger.warn("risk.failure-strategy is FAIL_CLOSED, so players with unchecked addresses are denied")
+                },
+            ).also { network = it } else {
+                LayeredIpLookup.discardCache(dataDirectory, logger::warn)
+                null
+            }
             phase(VelocityReadinessGuard.Phase.DATABASE)
             val database = if (risk.storageEnabled) {
                 val dbWork = BoundedTaskExecutor(2, 64, "logincorex-proxy-storage").also { storageExecutor = it }

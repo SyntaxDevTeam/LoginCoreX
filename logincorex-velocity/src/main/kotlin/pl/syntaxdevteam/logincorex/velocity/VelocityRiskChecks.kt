@@ -30,7 +30,7 @@ class VelocityRiskChecks(
         val links = safe { if (checkAccounts) accounts.findOfflineAccountsByAddress(address, username, clock.instant()).thenApply { it } else CompletableFuture.completedFuture(null) }
         val ip = safe { if (checkNetwork) network.lookup(address) else CompletableFuture.completedFuture(null) }
         return links.thenCombine(ip) { report, intelligence ->
-            val unavailable = checkAccounts && report == null || checkNetwork &&
+            val unavailable = checkAccounts && report == null || checkNetwork && intelligence?.suspicious != true &&
                 (intelligence?.vpn == null || intelligence.proxy == null || intelligence.tor == null)
             val denial = when {
                 networkAction == RiskAction.DENY && intelligence?.suspicious == true -> RiskDenial.VPN

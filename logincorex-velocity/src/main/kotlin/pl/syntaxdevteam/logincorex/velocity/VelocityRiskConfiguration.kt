@@ -1,5 +1,7 @@
 package pl.syntaxdevteam.logincorex.velocity
 
+import pl.syntaxdevteam.logincorex.integrations.network.IpProvider
+
 /** Defaults also apply when upgrading an existing logincorex.yml. */
 data class VelocityRiskConfiguration(
     val storageEnabled: Boolean = false,
@@ -23,6 +25,7 @@ data class VelocityRiskConfiguration(
     val requestsPerMinute: Int = 30,
     val showGeo: Boolean = true,
     val alertsEnabled: Boolean = true,
+    val provider: IpProvider = IpProvider.PROXYCHECK,
 ) {
     init {
         require(networkTimeoutMillis in 100..10000 && cacheTtlSeconds in 1..86400 && failureTtlSeconds in 1..3600)
@@ -44,18 +47,19 @@ data class VelocityRiskConfiguration(
             fun bounded(path: String, default: Long, limit: Long): Int = number(path, default).also {
                 require(it in 1..limit) { "$path is out of range" }
             }.toInt()
+            val provider = IpProvider.parse(string("ip-intelligence.provider", "proxycheck"))
             return VelocityRiskConfiguration(
                 bool("storage.enabled", false), string("storage.jdbc-url", "jdbc:mysql://127.0.0.1:3306/logincorex"),
                 string("storage.username", "logincorex_reader"), System.getenv("LOGINCOREX_DB_PASSWORD") ?: string("storage.password", ""),
                 RiskAction.valueOf(string("multi-account.action", "ALERT")), bool("ip-intelligence.enabled", false),
-                System.getenv("LOGINCOREX_PROXYCHECK_API_KEY") ?: string("ip-intelligence.api-key", ""),
+                System.getenv(provider.apiKeyVariable) ?: string("ip-intelligence.api-key", ""),
                 RiskAction.valueOf(string("ip-intelligence.action", "DENY")), failure == "FAIL_CLOSED", concurrent.toInt(),
                 number("alerts.cooldown-seconds", 300), bool("alerts.console", true),
                 System.getenv("LOGINCOREX_STAFF_PROOF_SECRET") ?: string("staff-proof.secret", ""),
                 number("ip-intelligence.timeout-millis", 2000), number("ip-intelligence.cache-ttl-seconds", 3600),
                 number("ip-intelligence.failure-ttl-seconds", 60), bounded("ip-intelligence.maximum-cache-size",10000,100000),
                 bounded("ip-intelligence.maximum-concurrent",2,32), bounded("ip-intelligence.requests-per-minute",30,1000),
-                bool("ip-intelligence.show-geo", true), bool("alerts.enabled", true),
+                bool("ip-intelligence.show-geo", true), bool("alerts.enabled", true), provider,
             )
         }
     }

@@ -38,7 +38,7 @@ A shared address may mean one person, a household, carrier NAT or a VPN exit. A 
 
 `multi-account.alerts.enabled: true` enables alerts following successful password authentication. Recipients must be authenticated and have `logincorex.admin.alerts`. Console delivery is controlled separately. Default per-account cooldown is 300 s; alerts show up to five related names, with the fuller report available through `alts`.
 
-`ip-intelligence.enabled: true` enables optional proxycheck.io v3 checks. It is off by default. Public player IPs are sent over HTTPS; names, UUIDs and passwords are not. `LOGINCOREX_PROXYCHECK_API_KEY` overrides the YAML API key. An empty key uses the provider's anonymous quota.
+`ip-intelligence.enabled: true` enables optional checks by proxycheck.io v3 or, with `provider: vpndetection`, [VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex). It is off by default. Public player IPs are sent over HTTPS; names, UUIDs and passwords are not. `LOGINCOREX_PROXYCHECK_API_KEY` or `LOGINCOREX_VPNDETECTION_API_KEY` overrides the YAML API key. An empty key uses proxycheck.io's anonymous quota. Set VPNDetection's free key, since an answer without one can lack the VPN flag. It checks VPNs and Tor, and proxies too with a paid key.
 
 `notify-on-vpn` permits VPN/proxy/Tor alerts without a related account. `show-geo` adds country and ASN to suspicious alerts; country, ASN or hosting alone does not trigger one. Network data describes an exit point, not a person's physical location. `?` means unavailable data; provider failure does not mean no VPN.
 

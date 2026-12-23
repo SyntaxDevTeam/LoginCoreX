@@ -21,6 +21,8 @@ data class IpIntelligence(
     val operatorName: String? = null,
     val confidence: Int? = null,
     val riskScore: Int? = null,
+    /** False when the answer never covers proxies, so a null [proxy] is not a failed lookup. */
+    val proxyCovered: Boolean = true,
 ) {
     val suspicious: Boolean get() = vpn == true || proxy == true || tor == true
 }

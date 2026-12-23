@@ -159,6 +159,7 @@ multi-account:
     maximum-concurrent: 2
 ip-intelligence:
   enabled: false
+  provider: proxycheck
   api-key: ""
   notify-on-vpn: true
   show-geo: true
@@ -170,7 +171,7 @@ ip-intelligence:
   requests-per-minute: 30
 ```
 
-Enabling IP intelligence sends public IP addresses to proxycheck.io. `LOGINCOREX_PROXYCHECK_API_KEY` overrides YAML. Paper checks run after successful password authentication and produce informational alerts. The two `enabled` switches are independent; disable both to turn off both kinds of checks.
+Enabling IP intelligence sends public IP addresses to the `provider`: `proxycheck` (proxycheck.io, the default) or `vpndetection` ([VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex)). `LOGINCOREX_PROXYCHECK_API_KEY` or `LOGINCOREX_VPNDETECTION_API_KEY` overrides YAML. Paper checks run after successful password authentication and produce informational alerts. The two `enabled` switches are independent; disable both to turn off both kinds of checks.
 
 `show-geo` adds country and ASN to suspicious alerts rather than reporting every connection. `notify-on-vpn` controls separate VPN/proxy/Tor alerts. Multi-account cooldown, concurrency and console settings also cover network alerts.
 

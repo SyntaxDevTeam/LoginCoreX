@@ -169,6 +169,7 @@ multi-account:
     maximum-concurrent: 2
 ip-intelligence:
   enabled: false
+  provider: proxycheck
   api-key: ""
   notify-on-vpn: true
   show-geo: true
@@ -181,8 +182,9 @@ ip-intelligence:
 ```
 
 Wklej brakujące sekcje do istniejącego configu, bez duplikowania kluczy. Włączenie
-`ip-intelligence` wysyła publiczne IP do proxycheck.io. Klucz z
-`LOGINCOREX_PROXYCHECK_API_KEY` ma pierwszeństwo nad YAML. Sprawdzenia obejmują tylko
+`ip-intelligence` wysyła publiczne IP do dostawcy z `provider`: `proxycheck` (proxycheck.io, domyślny)
+albo `vpndetection` ([VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex)). Klucz z
+`LOGINCOREX_PROXYCHECK_API_KEY` lub `LOGINCOREX_VPNDETECTION_API_KEY` ma pierwszeństwo nad YAML. Sprawdzenia obejmują tylko
 udane uwierzytelnienia hasłem; alerty są informacyjne. Obie opcje `enabled` są
 niezależne: aby wyłączyć wszystkie sprawdzenia, ustaw obie na `false`.
 

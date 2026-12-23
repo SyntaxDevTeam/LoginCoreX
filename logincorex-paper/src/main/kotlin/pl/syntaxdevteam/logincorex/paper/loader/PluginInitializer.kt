@@ -29,6 +29,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 import pl.syntaxdevteam.logincorex.domain.session.ConnectionId
 import pl.syntaxdevteam.logincorex.domain.session.ConnectionState
 import pl.syntaxdevteam.logincorex.auth.alert.OfflineRiskAlerts
+import pl.syntaxdevteam.logincorex.integrations.network.IpProvider
 import pl.syntaxdevteam.logincorex.integrations.network.ProxycheckIpLookup
 import pl.syntaxdevteam.logincorex.paper.alert.PaperStaffProof
 import pl.syntaxdevteam.logincorex.security.proof.StaffSessionProof
@@ -539,14 +540,16 @@ class PluginInitializer(private val plugin: LoginCoreXPaper) {
             responder.register()
         }
         val networkEnabled = config.getBoolean("ip-intelligence.enabled", false)
+        val networkProvider = IpProvider.parse(config.getString("ip-intelligence.provider", "proxycheck")!!)
         val networkLookup = if (networkEnabled) ProxycheckIpLookup.create(
-            System.getenv("LOGINCOREX_PROXYCHECK_API_KEY") ?: config.getString("ip-intelligence.api-key", "")!!,
+            System.getenv(networkProvider.apiKeyVariable) ?: config.getString("ip-intelligence.api-key", "")!!,
             Duration.ofMillis(config.getLong("ip-intelligence.timeout-millis", 2000)),
             Duration.ofSeconds(config.getLong("ip-intelligence.cache-ttl-seconds", 3600)),
             Duration.ofSeconds(config.getLong("ip-intelligence.failure-ttl-seconds", 60)),
             config.getInt("ip-intelligence.maximum-cache-size", 10_000),
             config.getInt("ip-intelligence.maximum-concurrent", 2),
             config.getInt("ip-intelligence.requests-per-minute", 30),
+            networkProvider,
         ) else null
         runtime?.networkLookup = networkLookup
         val alertDelivery = PaperRiskAlertDelivery(

@@ -40,9 +40,14 @@ multi-account:
   action: ALERT
 
 ip-intelligence:
-  # Sends public IP (no username/UUID/password) to proxycheck.io over HTTPS.
+  # Sends public IP (no username/UUID/password) to the provider below over HTTPS.
   enabled: false
-  api-key: "" # LOGINCOREX_PROXYCHECK_API_KEY overrides this.
+  # proxycheck (https://proxycheck.io) or vpndetection (https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex).
+  provider: proxycheck
+  # LOGINCOREX_PROXYCHECK_API_KEY or LOGINCOREX_VPNDETECTION_API_KEY overrides this.
+  # Set VPNDetection's free key: an answer without one can lack the VPN flag, which FAIL_CLOSED denies.
+  # Proxies are checked with a paid key only, and a missing proxy flag is then not a failed lookup.
+  api-key: ""
   # Applies to both premium and offline connections. DISABLED, ALERT, DENY.
   action: DENY
   # Enables approximate country/region/city/timezone plus ASN/provider/operator metadata for staff alerts.

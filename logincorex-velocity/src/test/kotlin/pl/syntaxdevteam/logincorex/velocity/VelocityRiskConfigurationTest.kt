@@ -1,5 +1,6 @@
 package pl.syntaxdevteam.logincorex.velocity
 
+import pl.syntaxdevteam.logincorex.integrations.network.IpProvider
 import kotlin.test.*
 
 class VelocityRiskConfigurationTest {
@@ -8,6 +9,11 @@ class VelocityRiskConfigurationTest {
         assertFalse(config.storageEnabled); assertFalse(config.networkEnabled)
         assertEquals(RiskAction.DENY,config.networkAction); assertEquals(RiskAction.ALERT,config.multiAction)
         assertTrue(config.failClosed)
+        assertEquals(IpProvider.PROXYCHECK,config.provider)
+    }
+    @Test fun `provider is selectable and an unknown one is refused`() {
+        assertEquals(IpProvider.VPNDETECTION,VelocityRiskConfiguration.parse(mapOf("ip-intelligence" to mapOf("provider" to "vpndetection"))).provider)
+        assertFailsWith<IllegalArgumentException> { VelocityRiskConfiguration.parse(mapOf("ip-intelligence" to mapOf("provider" to "other"))) }
     }
     @Test fun `explicit modes and invalid or overflowing limits are validated`() {
         val config = VelocityRiskConfiguration.parse(mapOf("multi-account" to mapOf("action" to "DENY"),"risk" to mapOf("failure-strategy" to "FAIL_OPEN")))

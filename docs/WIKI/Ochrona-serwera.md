@@ -67,11 +67,14 @@ poprawnym logowaniu/rejestracji hasłem. Odbiorcy muszą być zalogowani i mieć
 steruje kopią w konsoli. Domyślny cooldown jednego konta to 300 sekund.
 Alert pokazuje do pięciu powiązanych nicków; pełniejszy raport daje `/logincorex alts`.
 
-Opcjonalne `ip-intelligence.enabled: true` uruchamia [proxycheck.io v3](https://proxycheck.io/api/).
+Opcjonalne `ip-intelligence.enabled: true` uruchamia [proxycheck.io v3](https://proxycheck.io/api/)
+albo, przy `provider: vpndetection`, [VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex).
 Domyślnie ta opcja jest wyłączona. Po włączeniu publiczne IP gracza trafia do dostawcy
 przez HTTPS; nick, UUID i hasło nie są wysyłane. Klucz można ustawić w
-`LOGINCOREX_PROXYCHECK_API_KEY` albo `ip-intelligence.api-key`. Pusty klucz korzysta
-z limitów anonimowych; sprawdź aktualny limit planu u dostawcy.
+`LOGINCOREX_PROXYCHECK_API_KEY` lub `LOGINCOREX_VPNDETECTION_API_KEY` albo `ip-intelligence.api-key`.
+Pusty klucz korzysta z limitów anonimowych proxycheck.io; sprawdź aktualny limit planu u dostawcy.
+Dla VPNDetection ustaw darmowy klucz, bo odpowiedź bez niego może nie zawierać flagi VPN. Sprawdza on
+VPN i Tor, a z płatnym kluczem także proxy.
 
 `ip-intelligence.notify-on-vpn` pozwala zgłaszać VPN/proxy/Tor także bez powiązanego
 konta. `ip-intelligence.show-geo` dodaje kraj i ASN do podejrzanych alertów. Sam kraj,

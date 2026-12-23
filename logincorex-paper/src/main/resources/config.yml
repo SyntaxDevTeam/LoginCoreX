@@ -328,12 +328,16 @@ multi-account:
     # Bound advisory database/network work; excess checks are skipped, login continues.
     maximum-concurrent: 2
 
-# Optional proxycheck.io v3: enabling sends the player's public IP to this provider.
+# Optional proxycheck.io v3 or VPNDetection: enabling sends the player's public IP to this provider.
 # No username, UUID or password is sent. Geo describes the exit IP, not the person.
 # Disabled means no external requests. This feature observes successful password authentication.
 ip-intelligence:
   enabled: false
-  # LOGINCOREX_PROXYCHECK_API_KEY overrides this value. Empty uses anonymous provider quota.
+  # proxycheck (https://proxycheck.io) or vpndetection (https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-logincorex).
+  provider: proxycheck
+  # LOGINCOREX_PROXYCHECK_API_KEY or LOGINCOREX_VPNDETECTION_API_KEY overrides this value.
+  # Empty uses proxycheck.io's anonymous quota. Set VPNDetection's free key: answers without one can lack
+  # the VPN flag, and proxies are checked with a paid key only.
   api-key: ""
   # Independent of multi-account.alerts.enabled; requires ip-intelligence.enabled.
   notify-on-vpn: true

@@ -100,6 +100,7 @@ class PluginInitializer(
             val ip = if (risk.networkEnabled && risk.networkAction != RiskAction.DISABLED) ProxycheckIpLookup.create(
                 risk.apiKey, Duration.ofMillis(risk.networkTimeoutMillis), Duration.ofSeconds(risk.cacheTtlSeconds),
                 Duration.ofSeconds(risk.failureTtlSeconds), risk.maximumCacheSize, risk.networkConcurrent, risk.requestsPerMinute,
+                risk.provider,
             ).also { network = it } else null
             phase(VelocityReadinessGuard.Phase.DATABASE)
             val database = if (risk.storageEnabled) {

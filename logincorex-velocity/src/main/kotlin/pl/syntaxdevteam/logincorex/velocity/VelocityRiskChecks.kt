@@ -31,7 +31,7 @@ class VelocityRiskChecks(
         val ip = safe { if (checkNetwork) network.lookup(address) else CompletableFuture.completedFuture(null) }
         return links.thenCombine(ip) { report, intelligence ->
             val unavailable = checkAccounts && report == null || checkNetwork &&
-                (intelligence?.vpn == null || intelligence.proxy == null || intelligence.tor == null)
+                (intelligence?.vpn == null || intelligence.tor == null || intelligence.proxy == null && intelligence.proxyCovered)
             val denial = when {
                 networkAction == RiskAction.DENY && intelligence?.suspicious == true -> RiskDenial.VPN
                 multiAction == RiskAction.DENY && report?.accounts?.isNotEmpty() == true -> RiskDenial.MULTI_ACCOUNT

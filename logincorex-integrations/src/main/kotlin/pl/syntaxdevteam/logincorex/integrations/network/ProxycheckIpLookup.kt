@@ -95,7 +95,8 @@ class ProxycheckIpLookup internal constructor(
 
     companion object {
         fun create(apiKey: String, timeout: Duration, ttl: Duration, failureTtl: Duration,
-                   maximumSize: Int, maximumConcurrent: Int, requestsPerMinute: Int): ProxycheckIpLookup {
+                   maximumSize: Int, maximumConcurrent: Int, requestsPerMinute: Int,
+                   provider: IpProvider = IpProvider.PROXYCHECK): ProxycheckIpLookup {
             require(timeout >= Duration.ofMillis(100) && timeout <= Duration.ofSeconds(10))
             require(maximumSize in 1..100_000 && maximumConcurrent in 1..32 && requestsPerMinute in 1..1000)
             require(ttl > Duration.ZERO && failureTtl > Duration.ZERO)
@@ -105,16 +106,25 @@ class ProxycheckIpLookup internal constructor(
             val encodedKey = URLEncoder.encode(apiKey, StandardCharsets.UTF_8)
             return ProxycheckIpLookup(executor, { address ->
                 val ip = URLEncoder.encode(address.hostAddress, StandardCharsets.UTF_8)
-                val uri = URI.create("https://proxycheck.io/v3/$ip?ver=24-June-2026&tag=0&p=0&key=$encodedKey")
-                requestHttp(client, address.hostAddress, uri, timeout)
+                when (provider) {
+                    IpProvider.PROXYCHECK -> {
+                        val uri = URI.create("https://proxycheck.io/v3/$ip?ver=24-June-2026&tag=0&p=0&key=$encodedKey")
+                        requestHttp(client, address.hostAddress, uri, timeout)
+                    }
+                    IpProvider.VPNDETECTION -> requestHttp(client, address.hostAddress,
+                        URI.create("https://api.vpndetection.io/$ip"), timeout, apiKey) { body, _ -> VpnDetectionAnswer.parse(body) }
+                }
             }, maximumSize, maximumConcurrent, requestsPerMinute, ttl, failureTtl, closeTransport = { client.shutdownNow() })
         }
 
-        internal fun requestHttp(client: HttpClient, address: String, uri: URI, timeout: Duration): IpIntelligence? {
-            val request = HttpRequest.newBuilder(uri).timeout(timeout).header("Accept", "application/json").GET().build()
+        internal fun requestHttp(client: HttpClient, address: String, uri: URI, timeout: Duration, bearer: String = "",
+                                 read: (String, String) -> IpIntelligence? = ::parse): IpIntelligence? {
+            val builder = HttpRequest.newBuilder(uri).timeout(timeout).header("Accept", "application/json").GET()
+            if (bearer.isNotEmpty()) builder.header("Authorization", "Bearer $bearer")
+            val request = builder.build()
             return try {
                 val response = client.send(request) { LimitedBodySubscriber(65_536) }
-                if (response.statusCode() == 200) parse(response.body().toString(StandardCharsets.UTF_8), address) else null
+                if (response.statusCode() == 200) read(response.body().toString(StandardCharsets.UTF_8), address) else null
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 null

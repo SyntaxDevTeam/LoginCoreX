@@ -45,6 +45,16 @@ class VelocityRiskChecksTest {
             assertEquals(if(closed) RiskDenial.UNAVAILABLE else null,result.denial)
         }
     }
+    @Test fun `missing proxy flag is unavailable only from a provider that covers proxies`() {
+        for (covered in listOf(true,false)) {
+            val answer = IpIntelligence(false,null,false,"PL","AS1",proxyCovered = covered)
+            val checks = VelocityRiskChecks(null,IpIntelligenceLookup { CompletableFuture.completedFuture(answer) },RiskAction.DISABLED,RiskAction.DENY,true)
+            assertEquals(if(covered) RiskDenial.UNAVAILABLE else null,checks.assess(address,name,true).toCompletableFuture().get().denial)
+        }
+        val noVpnFlag = IpIntelligence(null,null,false,"PL","AS1",proxyCovered = false)
+        val checks = VelocityRiskChecks(null,IpIntelligenceLookup { CompletableFuture.completedFuture(noVpnFlag) },RiskAction.DISABLED,RiskAction.DENY,true)
+        assertEquals(RiskDenial.UNAVAILABLE,checks.assess(address,name,true).toCompletableFuture().get().denial)
+    }
     @Test fun `geo alone is not a block and disabled providers do no work`() {
         val checks = VelocityRiskChecks(null,IpIntelligenceLookup { CompletableFuture.completedFuture(IpIntelligence(false,false,false,"RU","AS1")) },RiskAction.DENY,RiskAction.DENY,true)
         assertNull(checks.assess(address,name,true).toCompletableFuture().get().denial)
